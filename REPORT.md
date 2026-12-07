@@ -3,7 +3,7 @@
 ## 一、项目简介
 
 World of Zuul 是一个 Java 控制台文字冒险游戏。
-玩家通过输入命令在房间之间移动，当前支持 go、help 和 quit 三个命令。
+玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令。
 
 ## 二、代码结构分析
 
@@ -160,3 +160,55 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 新增 src/cn/edu/whut/sept/zuul/package-info.java，说明整个游戏包的用途、主要类的职责及命令处理流程。
 使用 Javadoc 的 @link 标签关联包内类型，补齐包级标注，不改变任何游戏执行逻辑。
 验证结果：javac 静态检查和 javadoc 文档检查均通过，生成的包说明页面已包含新增说明。
+
+## 九、功能扩展一：查看房间与物品
+
+在 feature/look-items 分支实现，本项计为五项功能扩展中的第一项。拾取、丢弃和背包留待后续阶段。
+
+### 需求与实现
+
+- 新增不可变 Item 类，保存名称、描述和以克为单位的非负整数重量，拒绝空白名称、空白描述和负重量。
+- Room 使用 List 保存物品，没有固定数量上限，同名物品不会覆盖。对外提供只读快照以保护内部集合。
+- 房间完整描述包含位置、出口和全部物品，空房间显示 Items: none。进入房间与执行 look 使用同一描述方法。
+- Game 通过命令注册表注册 look，不修改 processCommand 的分派逻辑。look 不移动玩家、不消耗物品，带参数时显示 Usage: look。
+- 入口放置 map（100 g）和 key（50 g），实验室放置 laptop（2000 g），酒吧放置 bottle（500 g），教室和办公室为空房间。
+- 新增代码补充中文 Javadoc，包说明及测试脚本同步更新。
+
+### 当前类关系
+
+```mermaid
+classDiagram
+    Main ..> Game : 创建
+    Game --> Parser : 持有
+    Game --> CommandWords : 注册并分派
+    Parser --> CommandWords : 校验与帮助
+    Parser ..> Command : 创建
+    CommandWords --> CommandHandler : 执行
+    CommandHandler ..> Command : 接收
+    Game --> Room : 当前房间
+    Game ..> Item : 创建示例物品
+    Room --> Room : 出口
+    Room "1" --> "0..*" Item : 保存物品
+```
+
+### 操作示例
+
+```text
+help
+look
+go south
+look
+go east
+look
+look map
+quit
+```
+
+预期依次在帮助中看到 look，查看入口的 map 和 key，查看实验室的 laptop，查看空办公室，最后验证错误参数提示与正常退出。
+
+### 测试
+
+新增 LookItemsTest，覆盖物品字段及非法值、零重量、空房间、同名物品、多物品、只读快照、重复查看、当前房间切换、出口显示、命令注册和错误参数后继续操作。
+使用 test/run-tests.ps1 执行全部测试，使用 test/run-quality-checks.ps1 检查业务及测试代码编译警告与业务代码 Javadoc。
+
+本阶段结果：LookItemsTest、CommandDispatchTest、ParserInputTest 和游戏回归检查均通过，javac 静态检查和 javadoc 文档检查均通过。
