@@ -154,3 +154,9 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 初次检查日志保存在本地 target/quality-check/javac-before.log 和 javadoc-before.log。
 
 工具未报告问题不代表不存在缺陷。上述检查不提供测试覆盖率、完整的空指针分析或业务正确性证明，仍需配合代码阅读及回归测试。
+
+## 八、包级 Javadoc 补充
+
+新增 src/cn/edu/whut/sept/zuul/package-info.java，说明整个游戏包的用途、主要类的职责及命令处理流程。
+使用 Javadoc 的 @link 标签关联包内类型，补齐包级标注，不改变任何游戏执行逻辑。
+验证结果：javac 静态检查和 javadoc 文档检查均通过，生成的包说明页面已包含新增说明。
