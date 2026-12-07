@@ -12,11 +12,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Command dispatch tests failed' }
     java -cp $taskOutput cn.edu.whut.sept.zuul.ParserInputTest
     if ($LASTEXITCODE -ne 0) { throw 'Parser input tests failed' }
+    java -cp $taskOutput cn.edu.whut.sept.zuul.LookItemsTest
+    if ($LASTEXITCODE -ne 0) { throw 'Look and items tests failed' }
     $taskInput = @('help', 'go', 'go south', 'go east', 'go north', 'go west', 'go north', 'unknown', '', 'quit extra', 'quit')
     $taskResult = ($taskInput | java -cp $taskOutput cn.edu.whut.sept.zuul.Main) -join "
 "
     if ($LASTEXITCODE -ne 0) { throw 'Game failed' }
-    foreach ($taskExpected in @('go  quit  help', 'Go where?', 'You are in a computing lab.', 'You are in the computing admin office.', 'There is no door!', "I don't know what you mean...", 'Quit what?', 'Thank you for playing.  Good bye.')) {
+    foreach ($taskExpected in @('go  quit  look  help', 'Go where?', 'You are in a computing lab.', 'You are in the computing admin office.', 'There is no door!', "I don't know what you mean...", 'Quit what?', 'Thank you for playing.  Good bye.')) {
         if (-not $taskResult.Contains($taskExpected)) { throw "Missing expected output: $taskExpected" }
     }
     Write-Output 'Game regression: all checks passed.'

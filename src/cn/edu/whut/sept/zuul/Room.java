@@ -1,5 +1,9 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.HashMap;
 
@@ -8,6 +12,8 @@ public class Room
 {
     /** 保存描述文本。 */
     private String description;
+    /** 保存按放入顺序排列的物品。 */
+    private final List<Item> items = new ArrayList<>();
     /** 保存方向对应的出口房间。 */
     private HashMap<String, Room> exits;
 
@@ -42,11 +48,46 @@ public class Room
 
     /**
      * 生成房间和物品的显示信息。
-     * @return 以换行符分隔的位置描述与出口信息
+     * @return 以换行符分隔的位置描述、出口与物品信息
      */
     public String getLongDescription()
     {
-        return "You are " + description + ".\n" + getExitString();
+        return "You are " + description + ".\n" + getExitString() + "\n" + getItemString();
+    }
+
+    /**
+     * 向房间添加物品。
+     * @param item 要添加的物品，不能为 null
+     * @throws NullPointerException 物品为 null 时抛出
+     */
+    public void addItem(Item item)
+    {
+        items.add(Objects.requireNonNull(item, "item"));
+    }
+
+    /**
+     * 返回物品列表的只读副本。
+     * @return 按放入顺序排列的物品快照
+     */
+    public List<Item> getItems()
+    {
+        return Collections.unmodifiableList(new ArrayList<>(items));
+    }
+
+    /**
+     * 生成房间物品列表。
+     * @return 物品列表文本
+     */
+    private String getItemString()
+    {
+        if (items.isEmpty()) {
+            return "Items: none";
+        }
+        StringBuilder text = new StringBuilder("Items:");
+        for (Item item : items) {
+            text.append("\n  ").append(item.getLongDescription());
+        }
+        return text.toString();
     }
 
     /**

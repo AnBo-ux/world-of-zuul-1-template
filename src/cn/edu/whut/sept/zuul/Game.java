@@ -49,6 +49,12 @@ public class Game
 
         office.setExit("west", lab);
 
+        // 使用英文物品名并以克计重。
+        outside.addItem(new Item("map", "A campus map", 100));
+        outside.addItem(new Item("key", "A small brass key", 50));
+        lab.addItem(new Item("laptop", "A portable computer", 2000));
+        pub.addItem(new Item("bottle", "A bottle of water", 500));
+
         currentRoom = outside;  // 从大学入口开始游戏。
     }
 
@@ -102,10 +108,27 @@ public class Game
             return false;
         });
         commands.register("quit", this::quit);
+        commands.register("look", this::look);
         commands.register("help", command -> {
             printHelp();
             return false;
         });
+    }
+
+    /**
+     * 显示当前房间和物品。
+     * @param command 查看命令，不接受第二个词
+     * @return 始终返回 false，查看操作不结束游戏也不改变位置
+     */
+    private boolean look(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Usage: look");
+        }
+        else {
+            System.out.println(currentRoom.getLongDescription());
+        }
+        return false;
     }
 
     // 实现帮助、移动和退出命令。
