@@ -63,6 +63,11 @@ public class Game
         boolean finished = false;
         while (! finished) {
             Command command = parser.getCommand();
+            // 使用 null 标记未知命令。
+            if (command == null) {
+                System.out.println();
+                break;
+            }
             finished = processCommand(command);
         }
         System.out.println("Thank you for playing.  Good bye.");

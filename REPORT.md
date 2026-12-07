@@ -83,6 +83,21 @@ classDiagram
     Room --> Room : 出口连接
 ```
 
+### 第二项：输入解析和结束处理改进
+
+问题分析：Parser 原先直接调用 nextLine，输入源结束时会抛出 NoSuchElementException，游戏异常中止。
+同时，go south extra 会被截断为 go south 并执行，隐藏了输入错误。每行创建的临时 Scanner 也未及时关闭。
+
+修正方案：
+- 读取前使用 hasNextLine 检查 EOF，结束时返回 null，Game 主循环识别后正常结束并显示告别信息。
+- 超过两个词时将整条输入标记为未知命令，不执行前两个词，沿用现有未知命令提示。
+- 使用 try-with-resources 关闭每行的临时扫描器，不关闭共享的标准输入。
+- 增加可传入 Scanner 的构造方法，支持独立测试，传入扫描器的生命周期由调用方管理。
+- 区分空行与 EOF，保留两词命令原有的参数校验行为，例如 quit now 仍提示 Quit what?。
+
+本项在 fix/parser-input 分支完成，属于输入健壮性改进，不计入五项功能扩展。
+类关系不变，Parser 仅增加一个可指定输入源的构造方法。
+
 其余功能扩展待分阶段完成。
 
 ## 六、单元测试
@@ -105,3 +120,10 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 需要 JDK 8 或兼容版本，脚本将编译结果写入 target/dispatch-check，不覆盖 Eclipse 的编译目录。
 当前环境使用 JDK 24，以 Java 8 目标编译通过，单元检查及游戏回归检查均通过。
 后续新增功能的测试将在各阶段补充。
+### 第二项改进的验证
+
+测试文件：test/cn/edu/whut/sept/zuul/ParserInputTest.java。
+覆盖正常双词命令、前后空白、制表符、空行、纯空白、未知命令、多余参数、输入结束、重复 EOF、无换行末行及输入源未被关闭。
+游戏流程测试覆盖立即 EOF、执行命令后 EOF、多余参数不触发移动或退出、错误后继续接受下一条指令及原有 quit 参数提示。
+运行方法仍为 test/run-tests.ps1，同时执行第一项回归测试。
+本阶段验证结果：命令分派测试、输入边界测试和原有游戏流程回归检查均通过。

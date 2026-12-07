@@ -1,57 +1,71 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.Objects;
 import java.util.Scanner;
 
 /** 读取输入并解析命令。 */
 public class Parser
 {
     /** 保存命令表。 */
-    private CommandWords commands;
+    private final CommandWords commands;
     /** 读取输入且不由解析器关闭。 */
-    private Scanner reader;
+    private final Scanner reader;
 
     /**
      * 创建输入解析器。
      * @param commands 已注册命令的命令表，不能为 null
+     * @throws NullPointerException 命令表为 null 时抛出
      */
     public Parser(CommandWords commands)
     {
-        this.commands = commands;
-        reader = new Scanner(System.in);
+        this(commands, new Scanner(System.in));
+    }
+
+    /**
+     * 创建输入解析器。
+     * @param commands 已注册命令的命令表，不能为 null
+     * @param reader 输入扫描器，不能为 null
+     * @throws NullPointerException 任一参数为 null 时抛出
+     */
+    public Parser(CommandWords commands, Scanner reader)
+    {
+        this.commands = Objects.requireNonNull(commands, "commands");
+        this.reader = Objects.requireNonNull(reader, "reader");
     }
 
     /**
      * 读取并解析一行指令。
-     * @return 封装命令词和第二个词的命令对象
-     * @throws java.util.NoSuchElementException 标准输入结束，无法读取下一行时抛出
-     * @throws IllegalStateException 输入扫描器已关闭时抛出
+     * @return 解析后的命令；输入结束时返回 null，由游戏主循环正常退出
+     * @throws IllegalStateException 调用方已关闭输入扫描器时抛出
      */
     public Command getCommand()
     {
-        String inputLine;
+        System.out.print("> ");
+        // 检查输入是否结束。
+        if (!reader.hasNextLine()) {
+            return null;
+        }
+
         String word1 = null;
         String word2 = null;
-
-        System.out.print("> ");
-
-        inputLine = reader.nextLine();
-
-        // 提取命令词和一个参数。
-        Scanner tokenizer = new Scanner(inputLine);
-        if(tokenizer.hasNext()) {
-            word1 = tokenizer.next();   
-            if(tokenizer.hasNext()) {
-                word2 = tokenizer.next();
+        // 关闭本行扫描器并保留输入源。
+        try (Scanner tokenizer = new Scanner(reader.nextLine())) {
+            if (tokenizer.hasNext()) {
+                word1 = tokenizer.next();
+                if (tokenizer.hasNext()) {
+                    word2 = tokenizer.next();
+                }
+            }
+            // 拒绝多余参数。
+            if (tokenizer.hasNext()) {
+                return new Command(null, word2);
             }
         }
 
-        if(commands.isCommand(word1)) {
+        if (commands.isCommand(word1)) {
             return new Command(word1, word2);
         }
-        else {
-            // 使用 null 标记未知命令。
-            return new Command(null, word2);
-        }
+        return new Command(null, word2);
     }
 
     /** 输出命令表中的合法命令。 */

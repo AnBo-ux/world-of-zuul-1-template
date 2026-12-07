@@ -10,6 +10,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
     java -cp $taskOutput cn.edu.whut.sept.zuul.CommandDispatchTest
     if ($LASTEXITCODE -ne 0) { throw 'Command dispatch tests failed' }
+    java -cp $taskOutput cn.edu.whut.sept.zuul.ParserInputTest
+    if ($LASTEXITCODE -ne 0) { throw 'Parser input tests failed' }
     $taskInput = @('help', 'go', 'go south', 'go east', 'go north', 'go west', 'go north', 'unknown', '', 'quit extra', 'quit')
     $taskResult = ($taskInput | java -cp $taskOutput cn.edu.whut.sept.zuul.Main) -join "
 "
