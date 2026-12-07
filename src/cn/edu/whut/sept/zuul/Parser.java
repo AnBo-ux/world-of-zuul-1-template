@@ -10,10 +10,13 @@ public class Parser
     /** 读取输入且不由解析器关闭。 */
     private Scanner reader;
 
-    /** 创建输入解析器。 */
-    public Parser()
+    /**
+     * 创建输入解析器。
+     * @param commands 已注册命令的命令表，不能为 null
+     */
+    public Parser(CommandWords commands)
     {
-        commands = new CommandWords();
+        this.commands = commands;
         reader = new Scanner(System.in);
     }
 

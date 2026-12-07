@@ -56,8 +56,52 @@ classDiagram
 
 ## 五、设计改进与功能扩充
 
-待完成。
+### 第一项：命令分派结构改进
+
+原版 Game.processCommand() 使用 if/else 分派命令，每添加一个命令都需要修改该方法，还需同步维护合法命令数组。
+本阶段引入 CommandHandler 函数式接口，由 CommandWords 使用 LinkedHashMap 保存命令词与处理对象。
+Game.registerCommands() 集中注册 go、quit、help，通过 Lambda 表达式和方法引用绑定原有命令行为。
+Parser 接收同一份 CommandWords，命令校验、帮助列表与执行共用注册表。
+processCommand() 只调用注册表执行命令；未知命令输出提示并继续游戏。
+新增命令时编写处理行为并注册即可，无需扩充 processCommand() 的条件分支。
+
+本阶段属于结构改进，尚未新增游戏功能，不计入计划中的五项功能扩展。
+在功能分支 refactor/command-dispatch 开发，验证完成后由本人提交并合并。
+
+#### 本阶段类关系
+
+```mermaid
+classDiagram
+    Main ..> Game : 创建
+    Game --> Parser : 持有
+    Game --> CommandWords : 注册并分派
+    Parser --> CommandWords : 校验与帮助
+    Parser ..> Command : 创建
+    CommandWords --> CommandHandler : 保存并执行
+    CommandHandler ..> Command : 接收参数
+    Game --> Room : 当前房间
+    Room --> Room : 出口连接
+```
+
+其余功能扩展待分阶段完成。
 
 ## 六、单元测试
 
-待完成。
+### 第一项改进的验证
+
+测试文件：test/cn/edu/whut/sept/zuul/CommandDispatchTest.java。
+测试使用显式断言，失败抛出 AssertionError，不依赖第三方测试框架，也不需要启用 -ea。
+覆盖命令注册、重复注册替换、参数传递、返回退出信号、大小写匹配、空命令与未知命令、
+非法注册拒绝、帮助列表及 Parser 对动态注册命令的识别。
+
+完整运行验证覆盖 help、缺少移动方向、合法移动、无出口、未知输入、空行、带参数 quit 和正常退出。
+
+项目根目录运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
+```
+
+需要 JDK 8 或兼容版本，脚本将编译结果写入 target/dispatch-check，不覆盖 Eclipse 的编译目录。
+当前环境使用 JDK 24，以 Java 8 目标编译通过，单元检查及游戏回归检查均通过。
+后续新增功能的测试将在各阶段补充。
