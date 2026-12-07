@@ -1,5 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 /**
  * 创建地图并控制游戏循环。
  * @author  Michael Kölling and David J. Barnes
@@ -13,6 +16,8 @@ public class Game
     private CommandWords commands;
     /** 保存玩家当前位置。 */
     private Room currentRoom;
+    /** 记录依次离开的房间。 */
+    private final Deque<Room> roomHistory = new ArrayDeque<>();
 
     /** 创建游戏。 */
     public Game()
@@ -109,6 +114,7 @@ public class Game
         });
         commands.register("quit", this::quit);
         commands.register("look", this::look);
+        commands.register("back", this::back);
         commands.register("help", command -> {
             printHelp();
             return false;
@@ -126,6 +132,27 @@ public class Game
             System.out.println("Usage: look");
         }
         else {
+            System.out.println(currentRoom.getLongDescription());
+        }
+        return false;
+    }
+
+    /**
+     * 弹出历史并返回上次离开的房间。
+     * @param command 返回命令，不接受第二个词
+     * @return 始终返回 false，返回操作不结束游戏
+     */
+    private boolean back(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Usage: back");
+        }
+        else if (roomHistory.isEmpty()) {
+            System.out.println("There is no previous room.");
+        }
+        else {
+            // 恢复原房间并保留物品。
+            currentRoom = roomHistory.pop();
             System.out.println(currentRoom.getLongDescription());
         }
         return false;
@@ -164,6 +191,8 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            // 仅在成功移动前记录历史。
+            roomHistory.push(currentRoom);
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }

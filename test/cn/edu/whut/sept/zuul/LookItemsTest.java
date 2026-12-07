@@ -97,7 +97,7 @@ public class LookItemsTest
 
         // 验证查看操作不改变位置。
         String game = play("help\nlook\nlook\ngo south\nlook\ngo east\nlook\nquit\n");
-        check(game.contains("go  quit  look  help"), "Help must include look from registry");
+        check(game.contains("go  quit  look  back  help"), "Help must include look from registry");
         check(game.contains("map: A campus map (100 g)") && game.contains("key: A small brass key (50 g)"),
                 "Entrance must contain multiple sample items");
         check(game.contains("You are in a computing lab.") && game.contains("laptop: A portable computer (2000 g)"),

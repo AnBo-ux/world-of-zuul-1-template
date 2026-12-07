@@ -3,7 +3,7 @@
 ## 一、项目简介
 
 World of Zuul 是一个 Java 控制台文字冒险游戏。
-玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令。
+玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令和 back 连续返回命令。
 
 ## 二、代码结构分析
 
@@ -212,3 +212,51 @@ quit
 使用 test/run-tests.ps1 执行全部测试，使用 test/run-quality-checks.ps1 检查业务及测试代码编译警告与业务代码 Javadoc。
 
 本阶段结果：LookItemsTest、CommandDispatchTest、ParserInputTest 和游戏回归检查均通过，javac 静态检查和 javadoc 文档检查均通过。
+
+## 十、功能扩展二：连续返回历史房间
+
+本项在 feature/back-history 分支开发，计为五项功能扩展中的第二项。
+
+### 需求与实现
+
+- Game 使用 Deque<Room> 和 ArrayDeque 保存当前游戏的移动历史，栈顶为最近离开的房间。
+- 仅成功执行 go 时，将移动前的房间压栈。无出口、缺少方向、多余参数不会增加历史。
+- 注册 back 命令，通过弹栈返回前一房间，支持重复使用直到起点。回退本身不压栈，避免两房间间反复切换。
+- 无历史时显示 There is no previous room.，保持位置不变。带参数时显示 Usage: back，不消耗历史。
+- 回退后继续 go，会在剩余历史上记录新移动。历史保存房间对象，因此物品状态和出口关系得以保留。
+- look、help、未知命令不改变历史。帮助列表由共享命令表自动包含 back。
+- 没有新增业务类，Game 增加历史字段与 back 方法，processCommand 保持查表分派。
+
+### 当前结构补充
+
+以下为上一项完整类关系图的补充，其他类关系保持不变。
+
+```mermaid
+classDiagram
+    class Game {
+        -Deque~Room~ roomHistory
+        -boolean back(Command command)
+    }
+    Game --> "0..*" Room : 保存移动历史
+```
+
+### 操作示例
+
+```text
+go south
+go east
+back
+back
+back
+quit
+```
+
+预期：入口到实验室再到办公室，第一次 back 返回实验室，第二次返回入口，第三次提示无历史。每次成功回退显示房间、出口和物品信息。
+
+### 测试与结果
+
+新增 BackHistoryTest，比较房间显示的完整顺序，覆盖初始无历史、多次回退至起点、重复经过同一房间、回退后选择新路线、无效移动、带参数 back、其他命令不入历史以及独立游戏不共享历史。
+更新 LookItemsTest 和游戏回归脚本的帮助列表预期，不改变上一项查看功能的测试目标。
+
+执行 test/run-tests.ps1：命令分派、输入解析、物品查看、历史回退及游戏回归检查均通过。
+执行 test/run-quality-checks.ps1：javac 静态检查与 javadoc 文档检查通过，新增和修改代码均补充中文注释。
