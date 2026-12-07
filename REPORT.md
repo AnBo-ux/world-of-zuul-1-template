@@ -127,3 +127,30 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 游戏流程测试覆盖立即 EOF、执行命令后 EOF、多余参数不触发移动或退出、错误后继续接受下一条指令及原有 quit 参数提示。
 运行方法仍为 test/run-tests.ps1，同时执行第一项回归测试。
 本阶段验证结果：命令分派测试、输入边界测试和原有游戏流程回归检查均通过。
+
+## 七、代码质量工具检查
+
+本阶段在 chore/code-quality 分支使用 JDK 24 自带的 javac 和 javadoc 进行静态检查。
+
+| 工具及配置 | 检查范围 | 初次结果 | 处理后结果 |
+|---|---|---|---|
+| javac --release 8 -Xlint:all,-options | 全部业务代码和测试代码，检查类型安全、弃用 API、资源使用等编译器可识别的问题 | 0 错误、0 警告 | 0 错误、0 警告 |
+| javadoc --release 8 -Xdoclint:all -private | 全部业务类，包括私有成员的文档缺失、标签、HTML 和引用 | 0 错误、1 警告 | 0 错误、0 警告 |
+
+发现的问题：Main 使用隐式公开构造方法，工具提示该构造方法没有注释。
+Main 只承担静态启动入口的职责，不需要实例化，因此增加带中文说明的私有构造方法，明确禁止创建实例。
+main 方法及游戏功能保持不变。
+
+复查命令（需 JDK 9 或更高版本，按 Java 8 目标检查）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File test/run-quality-checks.ps1
+powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
+```
+
+质量检查脚本使用 -Werror，发现代码或文档警告时检查失败。
+仅关闭新 JDK 对 Java 8 目标级别过旧的 options 提示，不屏蔽代码问题。
+检查生成的类文件和 HTML 文档位于 target/quality-check，不提交生成物。
+初次检查日志保存在本地 target/quality-check/javac-before.log 和 javadoc-before.log。
+
+工具未报告问题不代表不存在缺陷。上述检查不提供测试覆盖率、完整的空指针分析或业务正确性证明，仍需配合代码阅读及回归测试。
