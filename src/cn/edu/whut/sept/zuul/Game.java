@@ -9,6 +9,8 @@ public class Game
 {
     /** 解析控制台输入。 */
     private Parser parser;
+    /** 保存命令表。 */
+    private CommandWords commands;
     /** 保存玩家当前位置。 */
     private Room currentRoom;
 
@@ -16,7 +18,9 @@ public class Game
     public Game()
     {
         createRooms();
-        parser = new Parser();
+        commands = new CommandWords();
+        registerCommands();
+        parser = new Parser(commands);
     }
 
     /** 创建房间并连接出口。 */
@@ -82,25 +86,21 @@ public class Game
      */
     private boolean processCommand(Command command)
     {
-        boolean wantToQuit = false;
+        return commands.execute(command);
+    }
 
-        if(command.isUnknown()) {
-            System.out.println("I don't know what you mean...");
-            return false;
-        }
-
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
-        }
-        else if (commandWord.equals("go")) {
+    /** 登记命令词和处理方法。 */
+    private void registerCommands()
+    {
+        commands.register("go", command -> {
             goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        // 继续处理下一条命令。
-        return wantToQuit;
+            return false;
+        });
+        commands.register("quit", this::quit);
+        commands.register("help", command -> {
+            printHelp();
+            return false;
+        });
     }
 
     // 实现帮助、移动和退出命令。
