@@ -52,23 +52,22 @@ classDiagram
 
 参考 Game 类的 Javadoc 示例，为全部 6 个 Java 类补充中文注释，
 说明类职责、字段含义、方法功能、参数、返回值及关键逻辑。
-本阶段仅修改注释，没有改变程序逻辑。
+源码标注只修改注释，没有改变程序逻辑。
 
 ## 五、设计改进与功能扩充
 
-### 第一项：命令分派结构改进
+### 命令分派结构改进
 
 原版 Game.processCommand() 使用 if/else 分派命令，每添加一个命令都需要修改该方法，还需同步维护合法命令数组。
-本阶段引入 CommandHandler 函数式接口，由 CommandWords 使用 LinkedHashMap 保存命令词与处理对象。
+使用 CommandHandler 函数式接口，由 CommandWords 使用 LinkedHashMap 保存命令词与处理对象。
 Game.registerCommands() 集中注册 go、quit、help，通过 Lambda 表达式和方法引用绑定原有命令行为。
 Parser 接收同一份 CommandWords，命令校验、帮助列表与执行共用注册表。
 processCommand() 只调用注册表执行命令；未知命令输出提示并继续游戏。
 新增命令时编写处理行为并注册即可，无需扩充 processCommand() 的条件分支。
 
-本阶段属于结构改进，尚未新增游戏功能，不计入计划中的五项功能扩展。
-在功能分支 refactor/command-dispatch 开发，验证完成后由本人提交并合并。
+开发分支：refactor/command-dispatch。
 
-#### 本阶段类关系
+#### 命令分派类关系
 
 ```mermaid
 classDiagram
@@ -83,7 +82,7 @@ classDiagram
     Room --> Room : 出口连接
 ```
 
-### 第二项：输入解析和结束处理改进
+### 输入解析和结束处理改进
 
 问题分析：Parser 原先直接调用 nextLine，输入源结束时会抛出 NoSuchElementException，游戏异常中止。
 同时，go south extra 会被截断为 go south 并执行，隐藏了输入错误。每行创建的临时 Scanner 也未及时关闭。
@@ -95,14 +94,13 @@ classDiagram
 - 增加可传入 Scanner 的构造方法，支持独立测试，传入扫描器的生命周期由调用方管理。
 - 区分空行与 EOF，保留两词命令原有的参数校验行为，例如 quit now 仍提示 Quit what?。
 
-本项在 fix/parser-input 分支完成，属于输入健壮性改进，不计入五项功能扩展。
+开发分支：fix/parser-input。
 类关系不变，Parser 仅增加一个可指定输入源的构造方法。
 
-其余功能扩展待分阶段完成。
 
 ## 六、单元测试
 
-### 第一项改进的验证
+### 命令分派测试
 
 测试文件：test/cn/edu/whut/sept/zuul/CommandDispatchTest.java。
 测试使用显式断言，失败抛出 AssertionError，不依赖第三方测试框架，也不需要启用 -ea。
@@ -119,18 +117,17 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 
 需要 JDK 8 或兼容版本，脚本将编译结果写入 target/dispatch-check，不覆盖 Eclipse 的编译目录。
 当前环境使用 JDK 24，以 Java 8 目标编译通过，单元检查及游戏回归检查均通过。
-后续新增功能的测试将在各阶段补充。
-### 第二项改进的验证
+### 输入解析测试
 
 测试文件：test/cn/edu/whut/sept/zuul/ParserInputTest.java。
 覆盖正常双词命令、前后空白、制表符、空行、纯空白、未知命令、多余参数、输入结束、重复 EOF、无换行末行及输入源未被关闭。
 游戏流程测试覆盖立即 EOF、执行命令后 EOF、多余参数不触发移动或退出、错误后继续接受下一条指令及原有 quit 参数提示。
-运行方法仍为 test/run-tests.ps1，同时执行第一项回归测试。
-本阶段验证结果：命令分派测试、输入边界测试和原有游戏流程回归检查均通过。
+运行方法仍为 test/run-tests.ps1，同时执行命令分派回归测试。
+验证结果：命令分派测试、输入边界测试和原有游戏流程回归检查均通过。
 
 ## 七、代码质量工具检查
 
-本阶段在 chore/code-quality 分支使用 JDK 24 自带的 javac 和 javadoc 进行静态检查。
+在 chore/code-quality 分支使用 JDK 24 自带的 javac 和 javadoc 进行静态检查。
 
 | 工具及配置 | 检查范围 | 初次结果 | 处理后结果 |
 |---|---|---|---|
@@ -161,9 +158,9 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 使用 Javadoc 的 @link 标签关联包内类型，补齐包级标注，不改变任何游戏执行逻辑。
 验证结果：javac 静态检查和 javadoc 文档检查均通过，生成的包说明页面已包含新增说明。
 
-## 九、功能扩展一：查看房间与物品
+## 九、查看房间与物品
 
-在 feature/look-items 分支实现，本项计为五项功能扩展中的第一项。拾取、丢弃和背包留待后续阶段。
+开发分支：feature/look-items。
 
 ### 需求与实现
 
@@ -211,11 +208,11 @@ quit
 新增 LookItemsTest，覆盖物品字段及非法值、零重量、空房间、同名物品、多物品、只读快照、重复查看、当前房间切换、出口显示、命令注册和错误参数后继续操作。
 使用 test/run-tests.ps1 执行全部测试，使用 test/run-quality-checks.ps1 检查业务及测试代码编译警告与业务代码 Javadoc。
 
-本阶段结果：LookItemsTest、CommandDispatchTest、ParserInputTest 和游戏回归检查均通过，javac 静态检查和 javadoc 文档检查均通过。
+验证结果：LookItemsTest、CommandDispatchTest、ParserInputTest 和游戏回归检查均通过，javac 静态检查和 javadoc 文档检查均通过。
 
-## 十、功能扩展二：连续返回历史房间
+## 十、连续返回历史房间
 
-本项在 feature/back-history 分支开发，计为五项功能扩展中的第二项。
+开发分支：feature/back-history。
 
 ### 需求与实现
 
@@ -229,7 +226,7 @@ quit
 
 ### 当前结构补充
 
-以下为上一项完整类关系图的补充，其他类关系保持不变。
+以下为命令处理与物品查看类关系图的补充，其他类关系保持不变。
 
 ```mermaid
 classDiagram
@@ -256,14 +253,14 @@ quit
 ### 测试与结果
 
 新增 BackHistoryTest，比较房间显示的完整顺序，覆盖初始无历史、多次回退至起点、重复经过同一房间、回退后选择新路线、无效移动、带参数 back、其他命令不入历史以及独立游戏不共享历史。
-更新 LookItemsTest 和游戏回归脚本的帮助列表预期，不改变上一项查看功能的测试目标。
+更新 LookItemsTest 和游戏回归脚本的帮助列表预期，保留物品查看功能的测试目标。
 
 执行 test/run-tests.ps1：命令分派、输入解析、物品查看、历史回退及游戏回归检查均通过。
 执行 test/run-quality-checks.ps1：javac 静态检查与 javadoc 文档检查通过，新增和修改代码均补充中文注释。
 
-## 十一、功能扩展三：玩家背包与负重限制
+## 十一、玩家背包与负重限制
 
-本项在 feature/player-inventory 分支开发，作为一项完整的背包功能计数，目前功能扩展进度为 3/5。
+开发分支：feature/player-inventory。
 
 ### 需求与设计
 
@@ -328,9 +325,9 @@ quit
 
 验证结果：命令分派、输入解析、look、back、背包测试及游戏回归检查全部通过。test/run-quality-checks.ps1 的 javac 静态检查和 javadoc 文档检查也通过。
 
-## 十二、功能扩展四：魔法饼干增加负重能力
+## 十二、魔法饼干增加负重能力
 
-在 feature/magic-cookie 分支实现，本项作为独立功能计数，完成后进度为 4/5。
+开发分支：feature/magic-cookie。
 
 ### 需求与实现
 
@@ -345,7 +342,7 @@ quit
 
 ### 当前结构补充
 
-本图补充上一项完整 UML，其他关系不变。
+本图补充玩家背包的 UML，其他关系不变。
 
 ```mermaid
 classDiagram
@@ -379,9 +376,9 @@ quit
 原 Javadoc 输出目录不可写，本次改用 target/cookie-javadoc，保持相同的 -Xdoclint:all -Werror -private 配置，文档检查通过。
 本次执行时优先使用 D:/java/bin 下的 JDK，未修改系统环境变量。
 
-## 十三、功能扩展五：随机传送房间
+## 十三、随机传送房间
 
-本项在 feature/transport-room 分支开发，功能扩展进度为 5/5。五项分别为物品查看、连续返回、玩家背包、魔法饼干和随机传送房间。
+开发分支：feature/transport-room。
 
 ### 需求与实现
 
@@ -441,5 +438,3 @@ quit
 test/run-tests.ps1 中命令分派、输入解析、look、back、背包、魔法饼干、随机传送测试与游戏回归检查全部通过。
 使用 JDK 24 的 javac --release 8 -Xlint:all,-options -Werror 检查全部业务和测试代码，通过。
 使用 javadoc --release 8 -Xdoclint:all -Werror -private 检查全部业务代码，通过，输出到 target/transport-javadoc，避免原生成目录的写入问题。
-
-本阶段只完成实现和本地验证，提交、推送及合并由后续确认执行。

@@ -33,7 +33,7 @@ public class Player
      * @param startRoom 起始房间，不能为 null
      * @param maxWeight 非负负重上限，单位为克
      * @throws IllegalArgumentException 姓名为空白或上限为负数时抛出
-     * @throws NullPointerException 起始房间为 null 时抛出
+     * @throws NullPointerException 起始房间为 null
      */
     public Player(String name, Room startRoom, int maxWeight)
     {
@@ -60,7 +60,7 @@ public class Player
     /**
      * 更新玩家当前位置。
      * @param room 目标房间，不能为 null
-     * @throws NullPointerException 房间为 null 时抛出
+     * @throws NullPointerException 房间为 null
      */
     public void setCurrentRoom(Room room)
     {

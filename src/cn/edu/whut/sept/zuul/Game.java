@@ -31,7 +31,7 @@ public class Game
     /**
      * 创建游戏。
      * @param random 放置饼干及选择传送落点的随机源，不能为 null
-     * @throws NullPointerException 随机源为 null 时抛出
+     * @throws NullPointerException 随机源为 null
      */
     public Game(Random random)
     {
@@ -97,7 +97,7 @@ public class Game
         boolean finished = false;
         while (! finished) {
             Command command = parser.getCommand();
-            // 使用 null 标记未知命令。
+            // 遇到输入结束时退出循环。
             if (command == null) {
                 System.out.println();
                 break;
@@ -120,8 +120,8 @@ public class Game
 
     /**
      * 执行解析后的命令。
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
-     * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
+     * @param command 解析器生成的命令
+     * @return true 表示退出，false 表示继续游戏
      */
     private boolean processCommand(Command command)
     {
@@ -151,7 +151,7 @@ public class Game
     /**
      * 显示当前房间和物品。
      * @param command 查看命令，不接受第二个词
-     * @return 始终返回 false，查看操作不结束游戏也不改变位置
+     * @return false，查看后继续游戏
      */
     private boolean look(Command command)
     {
@@ -167,7 +167,7 @@ public class Game
     /**
      * 弹出历史并返回上次离开的房间。
      * @param command 返回命令，不接受第二个词
-     * @return 始终返回 false，返回操作不结束游戏
+     * @return false，返回后继续游戏
      */
     private boolean back(Command command)
     {
@@ -188,7 +188,7 @@ public class Game
     /**
      * 拾取指定物品并检查负重。
      * @param command 第二个词为物品名称
-     * @return 始终为 false，继续游戏
+     * @return false，继续游戏
      */
     private boolean take(Command command)
     {
@@ -213,7 +213,7 @@ public class Game
     /**
      * 丢弃指定物品或清空背包。
      * @param command 第二个词为物品名称或 all
-     * @return 始终为 false，继续游戏
+     * @return false，继续游戏
      */
     private boolean drop(Command command)
     {
@@ -235,7 +235,7 @@ public class Game
     /**
      * 列出房间和背包物品及总重量。
      * @param command 不接受第二个词
-     * @return 始终为 false，继续游戏
+     * @return false，继续游戏
      */
     private boolean items(Command command)
     {
@@ -257,7 +257,7 @@ public class Game
     /**
      * 处理食用魔法饼干的命令。
      * @param command 第二个词必须为 cookie
-     * @return 始终返回 false，食用操作不结束游戏
+     * @return false，继续游戏
      */
     private boolean eat(Command command)
     {
@@ -321,7 +321,7 @@ public class Game
     /**
      * 判断是否执行无参数退出。
      * @param command 待处理的退出命令
-     * @return 如果游戏需要退出则返回true，否则返回false.
+     * @return 不带参数时为 true，否则为 false
      */
     private boolean quit(Command command)
     {

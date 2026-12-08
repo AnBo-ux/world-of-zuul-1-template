@@ -14,7 +14,7 @@ public class Parser
     /**
      * 创建输入解析器。
      * @param commands 已注册命令的命令表，不能为 null
-     * @throws NullPointerException 命令表为 null 时抛出
+     * @throws NullPointerException 命令表为 null
      */
     public Parser(CommandWords commands)
     {
@@ -25,7 +25,7 @@ public class Parser
      * 创建输入解析器。
      * @param commands 已注册命令的命令表，不能为 null
      * @param reader 输入扫描器，不能为 null
-     * @throws NullPointerException 任一参数为 null 时抛出
+     * @throws NullPointerException 任一参数为 null
      */
     public Parser(CommandWords commands, Scanner reader)
     {
