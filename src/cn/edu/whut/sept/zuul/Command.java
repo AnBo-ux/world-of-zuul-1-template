@@ -39,7 +39,7 @@ public class Command
 
     /**
      * 判断命令是否无法识别。
-     * @return 命令词为 null 时返回 true，否则返回 false
+     * @return 命令词为 null 时为 true，否则为 false
      */
     public boolean isUnknown()
     {
@@ -48,7 +48,7 @@ public class Command
 
     /**
      * 判断是否输入参数。
-     * @return 第二个词不为 null 时返回 true，否则返回 false
+     * @return 第二个词不为 null 时为 true，否则为 false
      */
     public boolean hasSecondWord()
     {

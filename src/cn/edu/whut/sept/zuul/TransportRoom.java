@@ -18,7 +18,7 @@ public final class TransportRoom extends Room
      * @param description 房间描述
      * @param destinations 非空的普通房间列表，不允许 null 或传送房间
      * @param random 非 null 的随机源
-     * @throws NullPointerException 列表或随机源为 null 时抛出
+     * @throws NullPointerException 列表或随机源为 null
      * @throws IllegalArgumentException 列表为空或包含非法落点时抛出
      */
     public TransportRoom(String description, List<Room> destinations, Random random)

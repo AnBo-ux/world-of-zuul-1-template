@@ -58,7 +58,7 @@ public class Room
     /**
      * 向房间添加物品。
      * @param item 要添加的物品，不能为 null
-     * @throws NullPointerException 物品为 null 时抛出
+     * @throws NullPointerException 物品为 null
      */
     public void addItem(Item item)
     {
@@ -90,7 +90,7 @@ public class Room
     /**
      * 移除指定物品对象。
      * @param item 要移除的物品
-     * @return 找到并移除时返回 true，否则返回 false
+     * @return 找到并移除时为 true，否则为 false
      */
     public boolean removeItem(Item item)
     {

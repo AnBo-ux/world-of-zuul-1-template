@@ -31,7 +31,7 @@ public class CommandWords
     /**
      * 判断命令词是否合法。
      * @param aString 待检查的字符串，可以为 null
-     * @return 已注册时返回 true，否则返回 false
+     * @return 已注册时为 true，否则为 false
      */
     public boolean isCommand(String aString)
     {
@@ -50,7 +50,7 @@ public class CommandWords
     /**
      * 执行对应命令并返回退出标志。
      * @param command 已解析的非 null 命令对象
-     * @return 具体处理对象要求结束游戏时返回 true，否则返回 false
+     * @return 沿用处理方法的返回值；未知命令返回 false
      */
     public boolean execute(Command command)
     {
