@@ -35,7 +35,7 @@ public class ParserInputTest
         try (PrintStream capture = new PrintStream(output)) {
             System.setIn(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)));
             System.setOut(capture);
-            new Game().play();
+            new Game(new java.util.Random(1)).play();
         } finally {
             System.setIn(originalIn);
             System.setOut(originalOut);

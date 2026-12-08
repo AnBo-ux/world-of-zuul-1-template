@@ -18,11 +18,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Back history tests failed' }
     java -cp $taskOutput cn.edu.whut.sept.zuul.PlayerInventoryTest
     if ($LASTEXITCODE -ne 0) { throw 'Player inventory tests failed' }
+    java -cp $taskOutput cn.edu.whut.sept.zuul.MagicCookieTest
+    if ($LASTEXITCODE -ne 0) { throw 'Magic cookie tests failed' }
     $taskInput = @('help', 'go', 'go south', 'go east', 'go north', 'go west', 'go north', 'unknown', '', 'quit extra', 'quit')
     $taskResult = ($taskInput | java -cp $taskOutput cn.edu.whut.sept.zuul.Main) -join "
 "
     if ($LASTEXITCODE -ne 0) { throw 'Game failed' }
-    foreach ($taskExpected in @('go  quit  look  back  take  drop  items  help', 'Go where?', 'You are in a computing lab.', 'You are in the computing admin office.', 'There is no door!', "I don't know what you mean...", 'Quit what?', 'Thank you for playing.  Good bye.')) {
+    foreach ($taskExpected in @('go  quit  look  back  take  drop  items  eat  help', 'Go where?', 'You are in a computing lab.', 'You are in the computing admin office.', 'There is no door!', "I don't know what you mean...", 'Quit what?', 'Thank you for playing.  Good bye.')) {
         if (-not $taskResult.Contains($taskExpected)) { throw "Missing expected output: $taskExpected" }
     }
     Write-Output 'Game regression: all checks passed.'
