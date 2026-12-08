@@ -3,7 +3,7 @@
 ## 一、项目简介
 
 World of Zuul 是一个 Java 控制台文字冒险游戏。
-玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令、back 连续返回命令，以及 take、drop、items 背包相关命令。
+玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令、back 连续返回命令，以及 take、drop、items 背包相关命令和 eat cookie 食用命令。
 
 ## 二、代码结构分析
 
@@ -327,3 +327,54 @@ quit
 更新原有帮助列表预期，将新测试加入 test/run-tests.ps1。
 
 验证结果：命令分派、输入解析、look、back、背包测试及游戏回归检查全部通过。test/run-quality-checks.ps1 的 javac 静态检查和 javadoc 文档检查也通过。
+
+## 十二、功能扩展四：魔法饼干增加负重能力
+
+在 feature/magic-cookie 分支实现，本项作为独立功能计数，完成后进度为 4/5。
+
+### 需求与实现
+
+- 新增 MagicCookie，继承 Item，名称为 cookie，重量为 0 克，每块增加负重上限 1000 克。Item 原有字段与方法不变，移除 final 以支持该物品类型。
+- 每局初始化时，在入口、教室、酒吧、实验室、办公室五个可达房间中等概率随机选择一个，放置一块饼干。只在初始化时放置，不会随 look 或 back 重生。
+- Game 默认构造方法仍创建随机游戏，新增接收 Random 的构造方法，使测试可以使用固定种子复现位置。既有游戏测试固定种子，避免随机物品影响空房间和重量预期。
+- 玩家先使用 take cookie 拾取，再使用 eat cookie 食用。地上的饼干不能直接食用，零重量允许满负重玩家拾取。
+- Player 根据 MagicCookie 类型识别效果，普通同名 Item 不会增加容量。成功食用后从背包移除一块，重复食用不会再次生效。
+- 执行前检查容量整数溢出，达到表示范围上限时拒绝食用，保留饼干和原有容量。
+- eat 缺少参数或参数不是 cookie 时显示用法，多余参数仍由 Parser 拒绝。items 自动显示新的负重上限。
+- 新增代码补齐中文 Javadoc，包说明、帮助列表及测试脚本同步更新。
+
+### 当前结构补充
+
+本图补充上一项完整 UML，其他关系不变。
+
+```mermaid
+classDiagram
+    Item <|-- MagicCookie
+    Game ..> MagicCookie : 随机放置
+    Game ..> Random : 选择房间
+    Player ..> MagicCookie : 食用并消耗
+```
+
+### 操作示例
+
+使用 look 和 go 在五个房间寻找 cookie，找到后执行：
+
+```text
+take cookie
+items
+eat cookie
+items
+eat cookie
+quit
+```
+
+预期：负重上限从 2500 克增加为 3500 克，背包中的饼干消失，再次食用时提示不能食用且上限不再增长。
+
+### 测试
+
+新增 MagicCookieTest，覆盖未拾取不能吃、同名普通物品不能触发、丢弃后不能吃、重新拾取、成功消耗、防止重复使用、不同饼干分别生效、负重已满仍可拾取、容量溢出失败不消耗及整型边界成功。
+游戏测试使用 40 个固定种子，覆盖全部五个随机位置，验证饼干可达、每局仅放一块、食用后不再存在、items 显示新上限以及错误命令后的继续运行。
+
+验证结果：MagicCookieTest、此前全部单元检查和游戏回归检查通过。javac 的 Java 8 目标静态检查通过。
+原 Javadoc 输出目录不可写，本次改用 target/cookie-javadoc，保持相同的 -Xdoclint:all -Werror -private 配置，文档检查通过。
+本次执行时优先使用 D:/java/bin 下的 JDK，未修改系统环境变量。

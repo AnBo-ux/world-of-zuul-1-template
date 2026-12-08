@@ -44,7 +44,7 @@ public class BackHistoryTest
         try (PrintStream capture = new PrintStream(output)) {
             System.setIn(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)));
             System.setOut(capture);
-            new Game().play();
+            new Game(new java.util.Random(1)).play();
         } finally {
             System.setIn(originalIn);
             System.setOut(originalOut);
@@ -100,7 +100,7 @@ public class BackHistoryTest
 
         String inspection = play("go south\nlook\nhelp\nunknown\nback\nback\nquit\n");
         rooms(inspection, OUTSIDE, LAB, LAB, OUTSIDE);
-        check(inspection.contains("go  quit  look  back  take  drop  items  help"), "Help must include back");
+        check(inspection.contains("go  quit  look  back  take  drop  items  eat  help"), "Help must include back");
         check(inspection.contains("There is no previous room."), "Nonmovement must not enter history");
         rooms(play("back\nquit\n"), OUTSIDE);
         check(inspection.contains("Good bye."), "Game must still quit normally");

@@ -2,6 +2,8 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Objects;
+import java.util.Random;
 
 /**
  * 创建地图并控制游戏循环。
@@ -22,14 +24,27 @@ public class Game
     /** 创建游戏。 */
     public Game()
     {
-        createRooms();
+        this(new Random());
+    }
+
+    /**
+     * 创建游戏。
+     * @param random 放置饼干的随机源，不能为 null
+     * @throws NullPointerException 随机源为 null 时抛出
+     */
+    public Game(Random random)
+    {
+        createRooms(Objects.requireNonNull(random, "random"));
         commands = new CommandWords();
         registerCommands();
         parser = new Parser(commands);
     }
 
-    /** 创建房间并连接出口。 */
-    private void createRooms()
+    /**
+     * 创建房间并连接出口。
+     * @param random 饼干位置的随机源
+     */
+    private void createRooms(Random random)
     {
         Room outside, theater, pub, lab, office;
 
@@ -59,6 +74,9 @@ public class Game
         outside.addItem(new Item("key", "A small brass key", 50));
         lab.addItem(new Item("laptop", "A portable computer", 2000));
         pub.addItem(new Item("bottle", "A bottle of water", 500));
+
+        Room[] rooms = {outside, theater, pub, lab, office};
+        rooms[random.nextInt(rooms.length)].addItem(new MagicCookie());
 
         player = new Player("Explorer", outside, 2500);  // 检查初始负重上限为 2500 克。
     }
@@ -118,6 +136,7 @@ public class Game
         commands.register("take", this::take);
         commands.register("drop", this::drop);
         commands.register("items", this::items);
+        commands.register("eat", this::eat);
         commands.register("help", command -> {
             printHelp();
             return false;
@@ -227,6 +246,25 @@ public class Game
             System.out.println("  " + item.getLongDescription());
         }
         System.out.println("Carried weight: " + player.getCarriedWeight() + " / " + player.getMaxWeight() + " g");
+        return false;
+    }
+
+    /**
+     * 处理食用魔法饼干的命令。
+     * @param command 第二个词必须为 cookie
+     * @return 始终返回 false，食用操作不结束游戏
+     */
+    private boolean eat(Command command)
+    {
+        if (!"cookie".equals(command.getSecondWord())) {
+            System.out.println("Usage: eat cookie");
+        }
+        else if (player.eatCookie()) {
+            System.out.println("Magic cookie eaten! Capacity: " + player.getMaxWeight() + " g");
+        }
+        else {
+            System.out.println("Cannot eat cookie: no magic cookie in inventory or capacity limit reached.");
+        }
         return false;
     }
 

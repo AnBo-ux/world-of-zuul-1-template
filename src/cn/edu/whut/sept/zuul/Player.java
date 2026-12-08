@@ -23,7 +23,7 @@ public class Player
     /** 保存玩家当前位置。 */
     private Room currentRoom;
     /** 限制背包总重量。 */
-    private final int maxWeight;
+    private int maxWeight;
     /** 保存按拾取顺序排列的背包物品。 */
     private final List<Item> inventory = new ArrayList<>();
 
@@ -121,6 +121,26 @@ public class Player
             Item item = inventory.get(i);
             if (item.getName().equals(itemName)) {
                 currentRoom.addItem(item);
+                inventory.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 消耗一块魔法饼干并增加负重上限。
+     * @return 成功食用时返回 true，未携带魔法饼干或容量将溢出时返回 false
+     */
+    public boolean eatCookie()
+    {
+        for (int i = 0; i < inventory.size(); i++) {
+            if (inventory.get(i) instanceof MagicCookie) {
+                // 检查容量溢出后再消耗饼干。
+                if (maxWeight > Integer.MAX_VALUE - MagicCookie.CAPACITY_BONUS) {
+                    return false;
+                }
+                maxWeight += MagicCookie.CAPACITY_BONUS;
                 inventory.remove(i);
                 return true;
             }

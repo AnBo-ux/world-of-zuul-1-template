@@ -1,7 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 /** 保存物品名称、描述和克数。 */
-public final class Item
+public class Item
 {
     /** 保存名称。 */
     private final String name;
