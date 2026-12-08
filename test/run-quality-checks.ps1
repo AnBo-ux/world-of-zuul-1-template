@@ -3,7 +3,9 @@ $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $taskRoot
 try {
-    $taskOutput = 'target/quality-check'
+    # 每次使用新目录，避免旧文档的权限或占用影响本次检查。
+    $taskRun = 'quality-check-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N')
+    $taskOutput = Join-Path 'target' $taskRun
     New-Item -ItemType Directory -Force "$taskOutput/classes" | Out-Null
     $taskSources = @(Get-ChildItem src/cn/edu/whut/sept/zuul/*.java | ForEach-Object FullName)
     $taskTests = @(Get-ChildItem test/cn/edu/whut/sept/zuul/*.java | ForEach-Object FullName)
@@ -14,6 +16,7 @@ try {
     javadoc --release 8 -encoding UTF-8 -docencoding UTF-8 -charset UTF-8 -Xdoclint:all -Werror -private -quiet -d "$taskOutput/javadoc" $taskSources
     if ($LASTEXITCODE -ne 0) { throw 'Javadoc quality check failed' }
     Write-Output 'Quality checks passed: compiler lint and Javadoc doclint.'
+    Write-Output ("Output directory: " + (Join-Path $taskRoot $taskOutput))
 } finally {
     Pop-Location
 }
