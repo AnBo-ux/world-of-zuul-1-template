@@ -139,6 +139,15 @@ public class Room
     }
 
     /**
+     * 返回进入后的实际房间。
+     * @return 非 null 的实际到达房间
+     */
+    public Room getArrivalRoom()
+    {
+        return this;
+    }
+
+    /**
      * 返回指定方向连接的房间。
      * @param direction 要查找的出口方向
      * @return 相邻房间，没有对应出口时返回 null

@@ -20,6 +20,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Player inventory tests failed' }
     java -cp $taskOutput cn.edu.whut.sept.zuul.MagicCookieTest
     if ($LASTEXITCODE -ne 0) { throw 'Magic cookie tests failed' }
+    java -cp $taskOutput cn.edu.whut.sept.zuul.TransportRoomTest
+    if ($LASTEXITCODE -ne 0) { throw 'Transport room tests failed' }
     $taskInput = @('help', 'go', 'go south', 'go east', 'go north', 'go west', 'go north', 'unknown', '', 'quit extra', 'quit')
     $taskResult = ($taskInput | java -cp $taskOutput cn.edu.whut.sept.zuul.Main) -join "
 "
