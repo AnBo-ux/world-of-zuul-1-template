@@ -147,7 +147,7 @@ powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 
 质量检查脚本使用 -Werror，发现代码或文档警告时检查失败。
 仅关闭新 JDK 对 Java 8 目标级别过旧的 options 提示，不屏蔽代码问题。
-检查生成的类文件和 HTML 文档位于 target/quality-check，不提交生成物。
+检查脚本每次在 target/quality-check-时间戳-唯一编号 下生成类文件和 HTML 文档，并打印完整路径。独立目录可避开旧文档的权限或占用问题，生成物不提交。
 初次检查日志保存在本地 target/quality-check/javac-before.log 和 javadoc-before.log。
 
 工具未报告问题不代表不存在缺陷。上述检查不提供测试覆盖率、完整的空指针分析或业务正确性证明，仍需配合代码阅读及回归测试。
