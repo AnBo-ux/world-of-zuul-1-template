@@ -3,7 +3,7 @@
 ## 一、项目简介
 
 World of Zuul 是一个 Java 控制台文字冒险游戏。
-玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令和 back 连续返回命令。
+玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令、back 连续返回命令，以及 take、drop、items 背包相关命令。
 
 ## 二、代码结构分析
 
@@ -260,3 +260,70 @@ quit
 
 执行 test/run-tests.ps1：命令分派、输入解析、物品查看、历史回退及游戏回归检查均通过。
 执行 test/run-quality-checks.ps1：javac 静态检查与 javadoc 文档检查通过，新增和修改代码均补充中文注释。
+
+## 十一、功能扩展三：玩家背包与负重限制
+
+本项在 feature/player-inventory 分支开发，作为一项完整的背包功能计数，目前功能扩展进度为 3/5。
+
+### 需求与设计
+
+- 新增 Player 类，保存姓名、当前位置、背包和负重上限。默认玩家名为 Explorer，上限为 2500 克。
+- Game 不再单独保存当前位置，go、back、look 和背包操作统一使用 Player 的当前位置，避免两个位置字段不同步。移动历史仍由 Game 保存。
+- take 名称：从当前房间拾取第一个同名物品。找不到或超重时提示，两个集合均保持不变。重量等于上限时允许拾取。
+- drop 名称：把背包中第一个同名物品放入当前房间。drop all 丢弃全部物品，空背包时数量为 0。
+- items：显示当前房间和背包的全部物品、房间总重量、背包总重量及上限。带参数时仅显示用法。
+- 背包使用 List 保存物品，不设置固定数量上限，通过总重量限制负重。同名物品可共存，每次拾取和指定丢弃只处理第一个匹配项。
+- 对外返回只读快照，防止外部绕过负重检查修改背包。重量求和使用 long，避免 int 溢出使检查失效。
+- Room 新增物品查找、对象移除和总重量计算。转移复用同一个 Item 对象，不复制物品。
+- take、drop、items 通过已有注册表接入，processCommand 无需添加条件分支。新增代码和包说明已添加中文 Javadoc。
+
+当前控制台语法仍为一个命令词加一个参数，示例物品名称为单个英文词并区分大小写。all 是 drop 的保留参数，用于批量丢弃。
+
+### 当前 UML 类关系
+
+```mermaid
+classDiagram
+    Main ..> Game : 创建
+    Game --> Parser : 持有
+    Game --> CommandWords : 注册并分派
+    Parser --> CommandWords : 校验与帮助
+    Parser ..> Command : 创建
+    CommandWords --> CommandHandler : 执行
+    CommandHandler ..> Command : 接收
+    Game --> Player : 持有
+    Game --> "0..*" Room : 移动历史
+    Player --> "1" Room : 当前位置
+    Player --> "0..*" Item : 背包
+    Room --> Room : 出口
+    Room --> "0..*" Item : 房间物品
+```
+
+### 操作示例
+
+```text
+take map
+take key
+go south
+take laptop
+back
+go west
+take bottle
+items
+drop laptop
+take bottle
+items
+drop all
+items
+quit
+```
+
+预期：携带 map、key、laptop 时总重 2150 克，拾取 bottle 会超过 2500 克上限，被拒绝且 bottle 留在酒吧。
+丢弃 laptop 后成功拾取 bottle，背包总重为 650 克。drop all 将三件物品放入当前房间，背包清空。
+丢弃后的物品继续保存在对应房间，移动或 back 不会将其恢复到初始位置。
+
+### 测试与结果
+
+新增 PlayerInventoryTest，覆盖姓名与起始位置、非法构造参数、空背包、未找到物品、大小写匹配、同名物品、恰好达到上限、超限失败状态不变、零重量、整型溢出边界、只读快照、指定丢弃、全部丢弃、丢弃后重新拾取、跨房间物品转移、back 后状态保留和命令错误参数。
+更新原有帮助列表预期，将新测试加入 test/run-tests.ps1。
+
+验证结果：命令分派、输入解析、look、back、背包测试及游戏回归检查全部通过。test/run-quality-checks.ps1 的 javac 静态检查和 javadoc 文档检查也通过。

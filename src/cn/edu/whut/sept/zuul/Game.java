@@ -14,8 +14,8 @@ public class Game
     private Parser parser;
     /** 保存命令表。 */
     private CommandWords commands;
-    /** 保存玩家当前位置。 */
-    private Room currentRoom;
+    /** 保存当前玩家。 */
+    private Player player;
     /** 记录依次离开的房间。 */
     private final Deque<Room> roomHistory = new ArrayDeque<>();
 
@@ -60,7 +60,7 @@ public class Game
         lab.addItem(new Item("laptop", "A portable computer", 2000));
         pub.addItem(new Item("bottle", "A bottle of water", 500));
 
-        currentRoom = outside;  // 从大学入口开始游戏。
+        player = new Player("Explorer", outside, 2500);  // 检查初始负重上限为 2500 克。
     }
 
     /** 读取并执行输入指令。 */
@@ -92,7 +92,7 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -115,6 +115,9 @@ public class Game
         commands.register("quit", this::quit);
         commands.register("look", this::look);
         commands.register("back", this::back);
+        commands.register("take", this::take);
+        commands.register("drop", this::drop);
+        commands.register("items", this::items);
         commands.register("help", command -> {
             printHelp();
             return false;
@@ -132,7 +135,7 @@ public class Game
             System.out.println("Usage: look");
         }
         else {
-            System.out.println(currentRoom.getLongDescription());
+            System.out.println(player.getCurrentRoom().getLongDescription());
         }
         return false;
     }
@@ -152,9 +155,78 @@ public class Game
         }
         else {
             // 恢复原房间并保留物品。
-            currentRoom = roomHistory.pop();
-            System.out.println(currentRoom.getLongDescription());
+            player.setCurrentRoom(roomHistory.pop());
+            System.out.println(player.getCurrentRoom().getLongDescription());
         }
+        return false;
+    }
+
+    /**
+     * 拾取指定物品并检查负重。
+     * @param command 第二个词为物品名称
+     * @return 始终为 false，继续游戏
+     */
+    private boolean take(Command command)
+    {
+        if (!command.hasSecondWord()) {
+            System.out.println("Usage: take <name>");
+            return false;
+        }
+        Player.TakeResult result = player.take(command.getSecondWord());
+        switch (result) {
+            case TAKEN:
+                System.out.println("Taken: " + command.getSecondWord());
+                break;
+            case TOO_HEAVY:
+                System.out.println("Too heavy! Capacity: " + player.getMaxWeight() + " g");
+                break;
+            default:
+                System.out.println("No such item in this room.");
+        }
+        return false;
+    }
+
+    /**
+     * 丢弃指定物品或清空背包。
+     * @param command 第二个词为物品名称或 all
+     * @return 始终为 false，继续游戏
+     */
+    private boolean drop(Command command)
+    {
+        if (!command.hasSecondWord()) {
+            System.out.println("Usage: drop <name|all>");
+        }
+        else if ("all".equals(command.getSecondWord())) {
+            System.out.println("Dropped all: " + player.dropAll() + " item(s)");
+        }
+        else if (player.drop(command.getSecondWord())) {
+            System.out.println("Dropped: " + command.getSecondWord());
+        }
+        else {
+            System.out.println("No such item in your inventory.");
+        }
+        return false;
+    }
+
+    /**
+     * 列出房间和背包物品及总重量。
+     * @param command 不接受第二个词
+     * @return 始终为 false，继续游戏
+     */
+    private boolean items(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Usage: items");
+            return false;
+        }
+        System.out.println(player.getCurrentRoom().getLongDescription());
+        System.out.println("Room weight: " + player.getCurrentRoom().getTotalWeight() + " g");
+        System.out.println("Inventory of " + player.getName() + ":");
+        if (player.getItems().isEmpty()) { System.out.println("  none"); }
+        for (Item item : player.getItems()) {
+            System.out.println("  " + item.getLongDescription());
+        }
+        System.out.println("Carried weight: " + player.getCarriedWeight() + " / " + player.getMaxWeight() + " g");
         return false;
     }
 
@@ -185,16 +257,16 @@ public class Game
         String direction = command.getSecondWord();
 
         // 查找出口并保留无出口时的位置。
-        Room nextRoom = currentRoom.getExit(direction);
+        Room nextRoom = player.getCurrentRoom().getExit(direction);
 
         if (nextRoom == null) {
             System.out.println("There is no door!");
         }
         else {
             // 仅在成功移动前记录历史。
-            roomHistory.push(currentRoom);
-            currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
+            roomHistory.push(player.getCurrentRoom());
+            player.setCurrentRoom(nextRoom);
+            System.out.println(player.getCurrentRoom().getLongDescription());
         }
     }
 
