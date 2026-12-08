@@ -1,6 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.Objects;
 import java.util.Random;
@@ -29,7 +30,7 @@ public class Game
 
     /**
      * 创建游戏。
-     * @param random 放置饼干的随机源，不能为 null
+     * @param random 放置饼干及选择传送落点的随机源，不能为 null
      * @throws NullPointerException 随机源为 null 时抛出
      */
     public Game(Random random)
@@ -42,7 +43,7 @@ public class Game
 
     /**
      * 创建房间并连接出口。
-     * @param random 饼干位置的随机源
+     * @param random 饼干位置及传送落点的随机源
      */
     private void createRooms(Random random)
     {
@@ -77,6 +78,10 @@ public class Game
 
         Room[] rooms = {outside, theater, pub, lab, office};
         rooms[random.nextInt(rooms.length)].addItem(new MagicCookie());
+
+        // 连接实验室南侧的传送入口。
+        TransportRoom portal = new TransportRoom("in a shimmering transport chamber", Arrays.asList(rooms), random);
+        lab.setExit("south", portal);
 
         player = new Player("Explorer", outside, 2500);  // 检查初始负重上限为 2500 克。
     }
@@ -301,9 +306,14 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
-            // 仅在成功移动前记录历史。
+            // 计算进入房间后的实际落点。
+            Room arrival = nextRoom.getArrivalRoom();
+            if (arrival != nextRoom) {
+                System.out.println("A portal transports you to a random room!");
+            }
+            // 仅将传送前的位置压栈。
             roomHistory.push(player.getCurrentRoom());
-            player.setCurrentRoom(nextRoom);
+            player.setCurrentRoom(arrival);
             System.out.println(player.getCurrentRoom().getLongDescription());
         }
     }

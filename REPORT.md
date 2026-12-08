@@ -3,7 +3,7 @@
 ## 一、项目简介
 
 World of Zuul 是一个 Java 控制台文字冒险游戏。
-玩家通过输入命令在房间之间移动，原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令、back 连续返回命令，以及 take、drop、items 背包相关命令和 eat cookie 食用命令。
+玩家通过输入命令在房间之间移动，并可进入传送房间随机到达其他位置。原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令、back 连续返回命令，以及 take、drop、items 背包相关命令和 eat cookie 食用命令。
 
 ## 二、代码结构分析
 
@@ -378,3 +378,68 @@ quit
 验证结果：MagicCookieTest、此前全部单元检查和游戏回归检查通过。javac 的 Java 8 目标静态检查通过。
 原 Javadoc 输出目录不可写，本次改用 target/cookie-javadoc，保持相同的 -Xdoclint:all -Werror -private 配置，文档检查通过。
 本次执行时优先使用 D:/java/bin 下的 JDK，未修改系统环境变量。
+
+## 十三、功能扩展五：随机传送房间
+
+本项在 feature/transport-room 分支开发，功能扩展进度为 5/5。五项分别为物品查看、连续返回、玩家背包、魔法饼干和随机传送房间。
+
+### 需求与实现
+
+- 新增 TransportRoom 继承 Room，进入后在给定普通房间中等概率选择落点。目的地列表复制保存，拒绝空列表、null 和其他传送房间，避免无落点或连锁传送。
+- Room 增加 getArrivalRoom，普通房间返回自身，TransportRoom 重写该方法。Game 通过多态计算实际落点，不向 processCommand 增加新分支。
+- 地图在实验室新增 south 出口连接传送房间，进入后随机落在入口、教室、酒吧、实验室或办公室。允许随机落回出发的实验室，仍作为一次成功移动记录。
+- 控制台显示传送提示，并展示实际到达房间的位置、出口和物品。玩家不会停留在传送中间房间。
+- 每次进入只将移动前的位置压栈一次，back 返回进入传送房间之前的位置，不会重新触发传送。再次进入会重新随机选择。
+- 背包、负重、饼干效果和房间物品均保留，传送直接使用原有房间对象。
+- 沿用可注入 Random 的构造方式，初始化首先随机放置饼干，只有实际进入传送房间才额外消耗随机数，原有饼干位置测试保持稳定。
+- 新增代码补充中文 Javadoc，包说明、测试脚本和当前 UML 同步更新。
+
+### 当前完整 UML 类关系
+
+```mermaid
+classDiagram
+    Main ..> Game : 创建
+    Game --> Parser : 持有
+    Game --> CommandWords : 注册并分派
+    Parser --> CommandWords : 校验与帮助
+    Parser ..> Command : 创建
+    CommandWords --> CommandHandler : 执行
+    CommandHandler ..> Command : 接收
+    Game --> Player : 持有
+    Game --> "0..*" Room : 移动历史
+    Game ..> TransportRoom : 创建传送入口
+    Player --> "1" Room : 当前位置
+    Player --> "0..*" Item : 背包
+    Player ..> MagicCookie : 食用
+    Room --> Room : 出口
+    Room --> "0..*" Item : 房间物品
+    Room <|-- TransportRoom
+    TransportRoom --> "1..*" Room : 普通房间落点
+    TransportRoom --> Random : 随机选择
+    Item <|-- MagicCookie
+```
+
+### 操作示例
+
+```text
+go south
+go south
+look
+back
+look
+back
+quit
+```
+
+预期：第一次向南进入实验室，第二次进入南侧传送房间并显示随机落点。第一次 back 返回实验室，第二次 back 返回大学入口。
+
+### 测试与结果
+
+新增 TransportRoomTest：验证普通房间进入行为不变、单一落点、目的地列表防御性复制、对象及物品状态保留、重复随机选择、空目的地及非法目的地拒绝。
+集成测试使用 40 个固定种子覆盖全部五个落点，比较完整的移动和返回序列，验证传送次数、历史边界、重复进入、非法移动不触发、背包和饼干负重效果不变。
+
+test/run-tests.ps1 中命令分派、输入解析、look、back、背包、魔法饼干、随机传送测试与游戏回归检查全部通过。
+使用 JDK 24 的 javac --release 8 -Xlint:all,-options -Werror 检查全部业务和测试代码，通过。
+使用 javadoc --release 8 -Xdoclint:all -Werror -private 检查全部业务代码，通过，输出到 target/transport-javadoc，避免原生成目录的写入问题。
+
+本阶段只完成实现和本地验证，提交、推送及合并由后续确认执行。
