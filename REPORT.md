@@ -26,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File test/run-quality-checks.ps1
 测试脚本编译 src 和 test，运行测试程序，再验证游戏流程。编译结果位于 target/dispatch-check。
 质量检查脚本每次创建 target/quality-check-时间戳-唯一编号，避免旧目录的权限或占用影响检查，并输出生成路径。
 
-Maven 可用于编译业务源码：
+安装 Maven 并确认 mvn 可在终端使用后，可编译业务源码：
 
 ```powershell
 mvn compile
@@ -161,8 +161,82 @@ Room.getArrivalRoom() 对普通房间返回自身，TransportRoom 重写该方�
 | MagicCookie | 表示可增加负重的饼干 |
 | Player | 管理玩家位置和背包 |
 
+图中列出主要字段和方法，省略构造方法及部分访问器。`+` 表示 public，`-` 表示 private，`$` 表示静态成员。`TakeResult` 是 Player 内部的拾取结果枚举。
+
 ```mermaid
 classDiagram
+    class Main {
+        +main(String[] args) void$
+    }
+    class Game {
+        -Player player
+        -CommandWords commands
+        -Deque~Room~ roomHistory
+        +play() void
+        -registerCommands() void
+        -processCommand(Command command) boolean
+        -goRoom(Command command) void
+        -back(Command command) boolean
+    }
+    class Parser {
+        -CommandWords commands
+        -Scanner reader
+        +getCommand() Command
+    }
+    class Command {
+        -String commandWord
+        -String secondWord
+        +getCommandWord() String
+        +getSecondWord() String
+        +isUnknown() boolean
+    }
+    class CommandHandler {
+        <<interface>>
+        +execute(Command command) boolean
+    }
+    class CommandWords {
+        -Map handlers
+        +register(String word, CommandHandler handler) void
+        +isCommand(String aString) boolean
+        +execute(Command command) boolean
+        +showAll() void
+    }
+    class Player {
+        -String name
+        -Room currentRoom
+        -int maxWeight
+        -List~Item~ inventory
+        +take(String itemName) TakeResult
+        +drop(String itemName) boolean
+        +dropAll() int
+        +eatCookie() boolean
+        +getCarriedWeight() long
+    }
+    class Room {
+        -String description
+        -HashMap exits
+        -List~Item~ items
+        +setExit(String direction, Room neighbor) void
+        +getExit(String direction) Room
+        +getLongDescription() String
+        +getArrivalRoom() Room
+        +getTotalWeight() long
+    }
+    class TransportRoom {
+        -List~Room~ destinations
+        -Random random
+        +getArrivalRoom() Room
+    }
+    class Item {
+        -String name
+        -String description
+        -int weight
+        +getWeight() int
+        +getLongDescription() String
+    }
+    class MagicCookie {
+        +int CAPACITY_BONUS$
+    }
     Main ..> Game : 创建
     Game --> Parser : 持有
     Game --> CommandWords : 注册并执行
@@ -199,6 +273,27 @@ classDiagram
 | TransportRoomTest | 落点范围、重复传送、历史和背包状态 |
 
 脚本还验证帮助、正常移动、缺少方向、无出口、未知输入、错误退出参数和正常退出。
+
+### 代表性用例
+
+下列用例于 2026 年 12 月 9 日复核。每行独立创建一局游戏，使用 Game(new Random(1)) 固定随机源，未食用饼干前的负重上限为 2500 克。命令按列出的顺序执行，未列出的物品保持初始状态。
+
+| 编号 | 输入或操作 | 预期结果 | 实际结果 |
+|---|---|---|---|
+| T01 | look | 显示入口、出口、map 和 key | 显示地图 100 g、钥匙 50 g 及出口，符合预期 |
+| T02 | go south extra，再输入 look | 拒绝多余参数，玩家仍在入口 | 提示未知命令，未进入实验室 |
+| T03 | go south → go east → back → back → back | 经实验室到办公室，再逐步退回入口，最后提示无历史 | 房间顺序一致，末次显示 There is no previous room. |
+| T04 | take map → take key → go south → take laptop → back → go west → take bottle → items | 拒绝超重拾取，bottle 留在酒吧，背包重 2150 g | 显示 Too heavy!，房间重 500 g，背包为 2150 / 2500 g |
+| T05 | take map → take key → drop all → items | 两件物品回到入口，背包清空 | 显示丢弃 2 件，房间重 150 g，背包为 0 / 2500 g |
+| T06 | take cookie → eat cookie → eat cookie → items | 首次食用将上限增至 3500 g，再次食用失败 | 饼干被消耗，再次提示不能食用，背包为 0 / 3500 g |
+| T07 | take map → go south → go south → items → back → back | 触发传送，背包保留地图，随后返回实验室和入口 | 固定种子下落点为实验室，背包为 100 / 2500 g，返回顺序符合预期 |
+| T08 | 输入源立即结束，不提供命令 | 正常退出，不抛出读取异常 | 显示告别信息，进程正常结束 |
+
+T01 所用种子会在入口放置饼干，因此显示信息还包含 cookie。T06 使用同一条件直接拾取。T07 的落点只适用于这一固定种子，正常启动的游戏不保证相同落点。
+
+测试还覆盖恰好达到负重上限、超过上限一克、普通同名物品不能触发饼干效果，以及容量增加溢出时不消耗饼干等边界，具体断言见对应测试程序。
+
+### 工具检查
 
 编译器检查使用 javac --release 8 -Xlint:all,-options -Werror，检查业务源码和测试源码。文档检查使用 javadoc --release 8 -Xdoclint:all -Werror -private，包含私有成员。
 
