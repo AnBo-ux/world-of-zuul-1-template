@@ -1,7 +1,10 @@
-# 忽略以下目录中的所有子目录及文件
-/out/*
-/.idea/*
+# 编译结果与生成文档
+/target/
+/out/
+/bin/
 
-# 忽略以下文件
+# 编辑器本地文件
+/.idea/
+/.metadata/
 *.iml
 .DS_Store
