@@ -83,7 +83,7 @@ public class Game
         TransportRoom portal = new TransportRoom("in a shimmering transport chamber", Arrays.asList(rooms), random);
         lab.setExit("south", portal);
 
-        player = new Player("Explorer", outside, 2500);  // 检查初始负重上限为 2500 克。
+        player = new Player("Explorer", outside, 2500);  // 设置初始负重上限为 2500 克。
     }
 
     /** 读取并执行输入指令。 */
@@ -92,7 +92,7 @@ public class Game
         printWelcome();
 
         // 重复读取并执行命令。
-        // 执行到游戏结束。
+        // 根据命令返回值结束循环。
 
         boolean finished = false;
         while (! finished) {

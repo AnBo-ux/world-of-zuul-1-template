@@ -1,440 +1,217 @@
 # 软件工程实训任务一报告
 
-## 一、项目简介
+## 一、项目与运行方法
 
-World of Zuul 是一个 Java 控制台文字冒险游戏。
-玩家通过输入命令在房间之间移动，并可进入传送房间随机到达其他位置。原版支持 go、help 和 quit 三个命令，扩展版增加 look 查看命令、back 连续返回命令，以及 take、drop、items 背包相关命令和 eat cookie 食用命令。
+World of Zuul 是一个控制台文字冒险游戏。玩家在校园房间之间移动，通过命令查看和操作物品。程序入口为 Main.main()。
 
-## 二、代码结构分析
+源码采用 Java 8 语法，文件编码为 UTF-8。项目保留 src 和 test 目录，Eclipse 与 Maven 使用相同的源码路径。
 
-| 类名 | 主要职责 |
-|---|---|
-| Main | 程序入口，创建并启动游戏 |
-| Game | 初始化地图，控制游戏循环并处理命令 |
-| Parser | 读取控制台输入并解析为命令对象 |
-| CommandWords | 保存合法命令词，提供校验和列表输出 |
-| Command | 保存命令词及可选的第二个词 |
-| Room | 保存房间描述及各方向连接的相邻房间 |
+### Eclipse 运行
 
-### UML 类图
+1. 使用 File → Import → Existing Projects into Workspace 导入项目根目录。
+2. 确认 Java Build Path 中 src 为业务源码、test 为测试源码，JRE System Library 可用。
+3. 运行 cn.edu.whut.sept.zuul.Main，在 Console 中输入命令。
 
-```mermaid
-classDiagram
-    Main ..> Game : 创建并启动
-    Game --> Parser : 持有
-    Game --> Room : 保存当前位置
-    Game ..> Command : 处理
-    Parser --> CommandWords : 校验命令词
-    Parser ..> Command : 创建
-    Room --> Room : 出口连接
-```
+项目提供 .project、.classpath 和 .settings 配置，不包含本机 JDK 的绝对路径。导入后如缺少 JavaSE-1.8 对应的 JRE，可在 Eclipse 中选择已安装的兼容 JDK。
 
-### 程序执行流程
+### 命令行运行与检查
 
-1. Main 创建 Game 对象并调用 play()。
-2. Game 初始化房间、出口和解析器。
-3. Parser 读取用户输入，生成 Command 对象。
-4. Game 根据命令执行帮助、移动或退出操作。
-5. 游戏循环运行，直到用户输入不带参数的 quit 命令。
-
-## 三、原版运行验证
-
-| 操作 | 实际结果 |
-|---|---|
-| help | 显示 go、quit、help |
-| go south | 从大学入口进入实验室 |
-| go east | 从实验室进入管理办公室 |
-| go north | 办公室没有北侧出口，提示 There is no door! |
-| go west，再输入 go north | 经实验室返回大学入口 |
-| quit | 输出告别信息并退出 |
-
-## 四、源码标注
-
-参考 Game 类的 Javadoc 示例，为全部 6 个 Java 类补充中文注释，
-说明类职责、字段含义、方法功能、参数、返回值及关键逻辑。
-源码标注只修改注释，没有改变程序逻辑。
-
-## 五、设计改进与功能扩充
-
-### 命令分派结构改进
-
-原版 Game.processCommand() 使用 if/else 分派命令，每添加一个命令都需要修改该方法，还需同步维护合法命令数组。
-使用 CommandHandler 函数式接口，由 CommandWords 使用 LinkedHashMap 保存命令词与处理对象。
-Game.registerCommands() 集中注册 go、quit、help，通过 Lambda 表达式和方法引用绑定原有命令行为。
-Parser 接收同一份 CommandWords，命令校验、帮助列表与执行共用注册表。
-processCommand() 只调用注册表执行命令；未知命令输出提示并继续游戏。
-新增命令时编写处理行为并注册即可，无需扩充 processCommand() 的条件分支。
-
-开发分支：refactor/command-dispatch。
-
-#### 命令分派类关系
-
-```mermaid
-classDiagram
-    Main ..> Game : 创建
-    Game --> Parser : 持有
-    Game --> CommandWords : 注册并分派
-    Parser --> CommandWords : 校验与帮助
-    Parser ..> Command : 创建
-    CommandWords --> CommandHandler : 保存并执行
-    CommandHandler ..> Command : 接收参数
-    Game --> Room : 当前房间
-    Room --> Room : 出口连接
-```
-
-### 输入解析和结束处理改进
-
-问题分析：Parser 原先直接调用 nextLine，输入源结束时会抛出 NoSuchElementException，游戏异常中止。
-同时，go south extra 会被截断为 go south 并执行，隐藏了输入错误。每行创建的临时 Scanner 也未及时关闭。
-
-修正方案：
-- 读取前使用 hasNextLine 检查 EOF，结束时返回 null，Game 主循环识别后正常结束并显示告别信息。
-- 超过两个词时将整条输入标记为未知命令，不执行前两个词，沿用现有未知命令提示。
-- 使用 try-with-resources 关闭每行的临时扫描器，不关闭共享的标准输入。
-- 增加可传入 Scanner 的构造方法，支持独立测试，传入扫描器的生命周期由调用方管理。
-- 区分空行与 EOF，保留两词命令原有的参数校验行为，例如 quit now 仍提示 Quit what?。
-
-开发分支：fix/parser-input。
-类关系不变，Parser 仅增加一个可指定输入源的构造方法。
-
-
-## 六、单元测试
-
-### 命令分派测试
-
-测试文件：test/cn/edu/whut/sept/zuul/CommandDispatchTest.java。
-测试使用显式断言，失败抛出 AssertionError，不依赖第三方测试框架，也不需要启用 -ea。
-覆盖命令注册、重复注册替换、参数传递、返回退出信号、大小写匹配、空命令与未知命令、
-非法注册拒绝、帮助列表及 Parser 对动态注册命令的识别。
-
-完整运行验证覆盖 help、缺少移动方向、合法移动、无出口、未知输入、空行、带参数 quit 和正常退出。
-
-项目根目录运行：
+运行测试需安装 JDK，并使 java、javac 可在终端使用；文档质量检查使用 --release 8，需要 JDK 9 或更高版本。验证环境为 JDK 24。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
-```
-
-需要 JDK 8 或兼容版本，脚本将编译结果写入 target/dispatch-check，不覆盖 Eclipse 的编译目录。
-当前环境使用 JDK 24，以 Java 8 目标编译通过，单元检查及游戏回归检查均通过。
-### 输入解析测试
-
-测试文件：test/cn/edu/whut/sept/zuul/ParserInputTest.java。
-覆盖正常双词命令、前后空白、制表符、空行、纯空白、未知命令、多余参数、输入结束、重复 EOF、无换行末行及输入源未被关闭。
-游戏流程测试覆盖立即 EOF、执行命令后 EOF、多余参数不触发移动或退出、错误后继续接受下一条指令及原有 quit 参数提示。
-运行方法仍为 test/run-tests.ps1，同时执行命令分派回归测试。
-验证结果：命令分派测试、输入边界测试和原有游戏流程回归检查均通过。
-
-## 七、代码质量工具检查
-
-在 chore/code-quality 分支使用 JDK 24 自带的 javac 和 javadoc 进行静态检查。
-
-| 工具及配置 | 检查范围 | 初次结果 | 处理后结果 |
-|---|---|---|---|
-| javac --release 8 -Xlint:all,-options | 全部业务代码和测试代码，检查类型安全、弃用 API、资源使用等编译器可识别的问题 | 0 错误、0 警告 | 0 错误、0 警告 |
-| javadoc --release 8 -Xdoclint:all -private | 全部业务类，包括私有成员的文档缺失、标签、HTML 和引用 | 0 错误、1 警告 | 0 错误、0 警告 |
-
-发现的问题：Main 使用隐式公开构造方法，工具提示该构造方法没有注释。
-Main 只承担静态启动入口的职责，不需要实例化，因此增加带中文说明的私有构造方法，明确禁止创建实例。
-main 方法及游戏功能保持不变。
-
-复查命令（需 JDK 9 或更高版本，按 Java 8 目标检查）：
-
-```powershell
 powershell -ExecutionPolicy Bypass -File test/run-quality-checks.ps1
-powershell -ExecutionPolicy Bypass -File test/run-tests.ps1
 ```
 
-质量检查脚本使用 -Werror，发现代码或文档警告时检查失败。
-仅关闭新 JDK 对 Java 8 目标级别过旧的 options 提示，不屏蔽代码问题。
-检查脚本每次在 target/quality-check-时间戳-唯一编号 下生成类文件和 HTML 文档，并打印完整路径。独立目录可避开旧文档的权限或占用问题，生成物不提交。
-初次检查日志保存在本地 target/quality-check/javac-before.log 和 javadoc-before.log。
+测试脚本编译 src 和 test，运行测试程序，再验证游戏流程。编译结果位于 target/dispatch-check。
+质量检查脚本每次创建 target/quality-check-时间戳-唯一编号，避免旧目录的权限或占用影响检查，并输出生成路径。
 
-工具未报告问题不代表不存在缺陷。上述检查不提供测试覆盖率、完整的空指针分析或业务正确性证明，仍需配合代码阅读及回归测试。
+Maven 可用于编译业务源码：
 
-## 八、包级 Javadoc 补充
+```powershell
+mvn compile
+java -cp target/classes cn.edu.whut.sept.zuul.Main
+```
 
-新增 src/cn/edu/whut/sept/zuul/package-info.java，说明整个游戏包的用途、主要类的职责及命令处理流程。
-使用 Javadoc 的 @link 标签关联包内类型，补齐包级标注，不改变任何游戏执行逻辑。
-验证结果：javac 静态检查和 javadoc 文档检查均通过，生成的包说明页面已包含新增说明。
+测试采用独立的 Java 测试程序，不依赖 JUnit。完整测试应运行 run-tests.ps1，mvn compile 不执行测试。
 
-## 九、查看房间与物品
+## 二、原版代码分析
 
-开发分支：feature/look-items。
+原版有六个类，仅支持 go、help 和 quit。
 
-### 需求与实现
-
-- 新增不可变 Item 类，保存名称、描述和以克为单位的非负整数重量，拒绝空白名称、空白描述和负重量。
-- Room 使用 List 保存物品，没有固定数量上限，同名物品不会覆盖。对外提供只读快照以保护内部集合。
-- 房间完整描述包含位置、出口和全部物品，空房间显示 Items: none。进入房间与执行 look 使用同一描述方法。
-- Game 通过命令注册表注册 look，不修改 processCommand 的分派逻辑。look 不移动玩家、不消耗物品，带参数时显示 Usage: look。
-- 入口放置 map（100 g）和 key（50 g），实验室放置 laptop（2000 g），酒吧放置 bottle（500 g），教室和办公室为空房间。
-- 新增代码补充中文 Javadoc，包说明及测试脚本同步更新。
-
-### 当前类关系
+| 类 | 职责 |
+|---|---|
+| Main | 创建 Game 并调用 play |
+| Game | 创建地图、保存当前位置、处理游戏循环 |
+| Parser | 读取输入并提取前两个词 |
+| CommandWords | 保存合法命令词 |
+| Command | 保存命令词和参数 |
+| Room | 保存房间描述及出口 |
 
 ```mermaid
 classDiagram
     Main ..> Game : 创建
     Game --> Parser : 持有
-    Game --> CommandWords : 注册并分派
-    Parser --> CommandWords : 校验与帮助
+    Game --> Room : 当前位置
+    Game ..> Command : 处理
+    Parser --> CommandWords : 校验
     Parser ..> Command : 创建
-    CommandWords --> CommandHandler : 执行
-    CommandHandler ..> Command : 接收
-    Game --> Room : 当前房间
-    Game ..> Item : 创建示例物品
     Room --> Room : 出口
-    Room "1" --> "0..*" Item : 保存物品
 ```
 
-### 操作示例
+Game 的构造方法建立入口、教室、酒吧、实验室和办公室五个房间，并设置出口。play() 显示欢迎信息，再反复调用 Parser.getCommand() 和 processCommand()，直到退出。
 
-```text
-help
-look
-go south
-look
-go east
-look
-look map
-quit
-```
+原版运行时，从入口输入 go south 到达实验室，再输入 go east 到达办公室。办公室只有西侧出口，因此 go north 会提示 There is no door!。输入 quit 后显示告别信息。
 
-预期依次在帮助中看到 look，查看入口的 map 和 key，查看实验室的 laptop，查看空办公室，最后验证错误参数提示与正常退出。
+## 三、源码注释
 
-### 测试
+包说明写在 package-info.java 中。类和方法采用 Javadoc，参数、返回值及异常使用对应标签，字段和关键语句说明保存的数据或处理目的。
 
-新增 LookItemsTest，覆盖物品字段及非法值、零重量、空房间、同名物品、多物品、只读快照、重复查看、当前房间切换、出口显示、命令注册和错误参数后继续操作。
-使用 test/run-tests.ps1 执行全部测试，使用 test/run-quality-checks.ps1 检查业务及测试代码编译警告与业务代码 Javadoc。
+注释覆盖原版源码和新增类，也覆盖测试代码。对回退历史、物品转移、容量溢出和传送落点作了说明。修改注释不改变执行语句。
 
-验证结果：LookItemsTest、CommandDispatchTest、ParserInputTest 和游戏回归检查均通过，javac 静态检查和 javadoc 文档检查均通过。
+## 四、设计问题与修正
 
-## 十、连续返回历史房间
+### 命令分派
 
-开发分支：feature/back-history。
+原版 processCommand() 用 if/else 判断命令。添加命令时，既要修改这里，又要修改合法命令数组，容易漏改。
 
-### 需求与实现
+修改后，CommandHandler 定义执行接口，CommandWords 用 LinkedHashMap 保存命令词与处理方法。Game.registerCommands() 负责注册，Parser 和帮助列表使用同一张表。processCommand() 只负责调用注册表。
 
-- Game 使用 Deque<Room> 和 ArrayDeque 保存当前游戏的移动历史，栈顶为最近离开的房间。
-- 仅成功执行 go 时，将移动前的房间压栈。无出口、缺少方向、多余参数不会增加历史。
-- 注册 back 命令，通过弹栈返回前一房间，支持重复使用直到起点。回退本身不压栈，避免两房间间反复切换。
-- 无历史时显示 There is no previous room.，保持位置不变。带参数时显示 Usage: back，不消耗历史。
-- 回退后继续 go，会在剩余历史上记录新移动。历史保存房间对象，因此物品状态和出口关系得以保留。
-- look、help、未知命令不改变历史。帮助列表由共享命令表自动包含 back。
-- 没有新增业务类，Game 增加历史字段与 back 方法，processCommand 保持查表分派。
+新增命令时，编写处理方法并注册，不必继续增加分派分支。LinkedHashMap 保留注册顺序，使帮助列表顺序稳定。
 
-### 当前结构补充
+### 输入与资源处理
 
-以下为命令处理与物品查看类关系图的补充，其他类关系保持不变。
+原版直接调用 nextLine()，输入结束时会抛异常。修改后先检查 hasNextLine()，用 null 表示输入结束，由游戏循环正常退出。
 
-```mermaid
-classDiagram
-    class Game {
-        -Deque~Room~ roomHistory
-        -boolean back(Command command)
-    }
-    Game --> "0..*" Room : 保存移动历史
-```
+原版会把 go south extra 当作 go south 执行。修改后，超过两个词的输入整体无效，不执行其中一部分。
 
-### 操作示例
+每行的临时 Scanner 使用 try-with-resources 关闭。读取标准输入的 Scanner 不在解析过程中关闭；传入扫描器的构造方法便于测试，并由调用方管理该扫描器。
 
-```text
-go south
-go east
-back
-back
-back
-quit
-```
+### 数据与边界
 
-预期：入口到实验室再到办公室，第一次 back 返回实验室，第二次返回入口，第三次提示无历史。每次成功回退显示房间、出口和物品信息。
+玩家当前位置集中保存在 Player 中，避免 Game 和 Player 各存一份位置。移动历史仍由 Game 管理。
 
-### 测试与结果
+Room 和 Player 对外返回物品列表的只读副本，防止外部绕过方法直接修改集合。重量使用 long 累加，容量增加前检查溢出。
 
-新增 BackHistoryTest，比较房间显示的完整顺序，覆盖初始无历史、多次回退至起点、重复经过同一房间、回退后选择新路线、无效移动、带参数 back、其他命令不入历史以及独立游戏不共享历史。
-更新 LookItemsTest 和游戏回归脚本的帮助列表预期，保留物品查看功能的测试目标。
+## 五、功能设计
 
-执行 test/run-tests.ps1：命令分派、输入解析、物品查看、历史回退及游戏回归检查均通过。
-执行 test/run-quality-checks.ps1：javac 静态检查与 javadoc 文档检查通过，新增和修改代码均补充中文注释。
+### 房间物品与 look
 
-## 十一、玩家背包与负重限制
+Item 保存名称、描述和重量，重量单位为克。名称和描述不能为空白，重量不能为负数。
 
-开发分支：feature/player-inventory。
+Room 用 List 保存物品，同名物品可共存。look 显示当前房间、出口及全部物品；没有物品时显示 Items: none。进入房间也使用同一个显示方法。
 
-### 需求与设计
+固定物品如下，另有一块随机放置的魔法饼干：
 
-- 新增 Player 类，保存姓名、当前位置、背包和负重上限。默认玩家名为 Explorer，上限为 2500 克。
-- Game 不再单独保存当前位置，go、back、look 和背包操作统一使用 Player 的当前位置，避免两个位置字段不同步。移动历史仍由 Game 保存。
-- take 名称：从当前房间拾取第一个同名物品。找不到或超重时提示，两个集合均保持不变。重量等于上限时允许拾取。
-- drop 名称：把背包中第一个同名物品放入当前房间。drop all 丢弃全部物品，空背包时数量为 0。
-- items：显示当前房间和背包的全部物品、房间总重量、背包总重量及上限。带参数时仅显示用法。
-- 背包使用 List 保存物品，不设置固定数量上限，通过总重量限制负重。同名物品可共存，每次拾取和指定丢弃只处理第一个匹配项。
-- 对外返回只读快照，防止外部绕过负重检查修改背包。重量求和使用 long，避免 int 溢出使检查失效。
-- Room 新增物品查找、对象移除和总重量计算。转移复用同一个 Item 对象，不复制物品。
-- take、drop、items 通过已有注册表接入，processCommand 无需添加条件分支。新增代码和包说明已添加中文 Javadoc。
+| 房间 | 固定物品 | 重量 |
+|---|---|---|
+| 入口 | map、key | 100 g、50 g |
+| 实验室 | laptop | 2000 g |
+| 酒吧 | bottle | 500 g |
+| 教室、办公室 | 无固定物品 | 0 g |
 
-当前控制台语法仍为一个命令词加一个参数，示例物品名称为单个英文词并区分大小写。all 是 drop 的保留参数，用于批量丢弃。
+教室和办公室也可能出现饼干，因此不能始终视为空房间。
 
-### 当前 UML 类关系
+### 连续 back
+
+成功移动前将出发房间压入 Deque。back 弹出最近离开的房间，重复使用可退回起点；历史为空时显示提示。
+
+失败的移动、look、help 和物品操作不记录历史。back 不接受参数，也不把当前位置重新压栈，避免在两个房间间循环返回。
+
+### 玩家背包
+
+Player 保存姓名、当前位置、背包和负重上限。默认姓名为 Explorer，初始上限为 2500 克。
+
+- take 名称：拾取当前房间第一件同名物品，超重时拒绝且物品留在原处。
+- drop 名称：丢弃背包中第一件同名物品到当前房间。
+- drop all：丢弃全部物品。
+- items：显示房间和背包的物品、各自总重量及负重上限。
+
+名称区分大小写，当前解析器只接受一个参数，示例物品使用单个英文词。all 是 drop 的保留参数。同名物品不合并，指定名称时每次只处理一件。
+
+例如，map、key 和 laptop 合计 2150 克，再拾取 500 克的 bottle 会超重。丢弃 laptop 后可以拾取 bottle，背包重量变为 650 克。
+
+### 魔法饼干
+
+MagicCookie 继承 Item。开局在五个普通房间中随机选择一个放置饼干，名称为 cookie，重量为零，满负重时也可拾取。
+
+玩家先 take cookie，再 eat cookie。成功食用后上限增加 1000 克，饼干从背包移除，不能重复利用。地上的饼干和普通同名物品不能直接产生效果。增加容量可能溢出时，保留饼干和原上限。
+
+### 随机传送
+
+实验室南侧出口连接 TransportRoom。进入后从原有五个普通房间中随机选择落点，也可能回到实验室。
+
+Room.getArrivalRoom() 对普通房间返回自身，TransportRoom 重写该方法。Game 只保存传送前的位置，back 可以返回进入传送房间之前的位置，不会再次触发传送。
+
+传送沿用原房间对象，保留物品状态、背包和饼干效果。再次进入传送房间会重新选择落点。
+
+## 六、当前代码结构
+
+| 类型 | 职责 |
+|---|---|
+| Main | 提供启动入口 |
+| Game | 建图、注册命令、运行游戏并记录移动历史 |
+| Parser | 将输入解析为 Command |
+| Command | 保存命令词和参数 |
+| CommandHandler | 定义命令执行接口 |
+| CommandWords | 管理命令注册、校验、帮助列表和分派 |
+| Room | 保存出口和物品 |
+| TransportRoom | 选择传送落点 |
+| Item | 保存物品信息 |
+| MagicCookie | 表示可增加负重的饼干 |
+| Player | 管理玩家位置和背包 |
 
 ```mermaid
 classDiagram
     Main ..> Game : 创建
     Game --> Parser : 持有
-    Game --> CommandWords : 注册并分派
-    Parser --> CommandWords : 校验与帮助
+    Game --> CommandWords : 注册并执行
+    Parser --> CommandWords : 校验
     Parser ..> Command : 创建
-    CommandWords --> CommandHandler : 执行
+    CommandWords --> CommandHandler : 调用
     CommandHandler ..> Command : 接收
     Game --> Player : 持有
-    Game --> "0..*" Room : 移动历史
-    Player --> "1" Room : 当前位置
-    Player --> "0..*" Item : 背包
-    Room --> Room : 出口
-    Room --> "0..*" Item : 房间物品
-```
-
-### 操作示例
-
-```text
-take map
-take key
-go south
-take laptop
-back
-go west
-take bottle
-items
-drop laptop
-take bottle
-items
-drop all
-items
-quit
-```
-
-预期：携带 map、key、laptop 时总重 2150 克，拾取 bottle 会超过 2500 克上限，被拒绝且 bottle 留在酒吧。
-丢弃 laptop 后成功拾取 bottle，背包总重为 650 克。drop all 将三件物品放入当前房间，背包清空。
-丢弃后的物品继续保存在对应房间，移动或 back 不会将其恢复到初始位置。
-
-### 测试与结果
-
-新增 PlayerInventoryTest，覆盖姓名与起始位置、非法构造参数、空背包、未找到物品、大小写匹配、同名物品、恰好达到上限、超限失败状态不变、零重量、整型溢出边界、只读快照、指定丢弃、全部丢弃、丢弃后重新拾取、跨房间物品转移、back 后状态保留和命令错误参数。
-更新原有帮助列表预期，将新测试加入 test/run-tests.ps1。
-
-验证结果：命令分派、输入解析、look、back、背包测试及游戏回归检查全部通过。test/run-quality-checks.ps1 的 javac 静态检查和 javadoc 文档检查也通过。
-
-## 十二、魔法饼干增加负重能力
-
-开发分支：feature/magic-cookie。
-
-### 需求与实现
-
-- 新增 MagicCookie，继承 Item，名称为 cookie，重量为 0 克，每块增加负重上限 1000 克。Item 原有字段与方法不变，移除 final 以支持该物品类型。
-- 每局初始化时，在入口、教室、酒吧、实验室、办公室五个可达房间中等概率随机选择一个，放置一块饼干。只在初始化时放置，不会随 look 或 back 重生。
-- Game 默认构造方法仍创建随机游戏，新增接收 Random 的构造方法，使测试可以使用固定种子复现位置。既有游戏测试固定种子，避免随机物品影响空房间和重量预期。
-- 玩家先使用 take cookie 拾取，再使用 eat cookie 食用。地上的饼干不能直接食用，零重量允许满负重玩家拾取。
-- Player 根据 MagicCookie 类型识别效果，普通同名 Item 不会增加容量。成功食用后从背包移除一块，重复食用不会再次生效。
-- 执行前检查容量整数溢出，达到表示范围上限时拒绝食用，保留饼干和原有容量。
-- eat 缺少参数或参数不是 cookie 时显示用法，多余参数仍由 Parser 拒绝。items 自动显示新的负重上限。
-- 新增代码补齐中文 Javadoc，包说明、帮助列表及测试脚本同步更新。
-
-### 当前结构补充
-
-本图补充玩家背包的 UML，其他关系不变。
-
-```mermaid
-classDiagram
-    Item <|-- MagicCookie
-    Game ..> MagicCookie : 随机放置
-    Game ..> Random : 选择房间
-    Player ..> MagicCookie : 食用并消耗
-```
-
-### 操作示例
-
-使用 look 和 go 在五个房间寻找 cookie，找到后执行：
-
-```text
-take cookie
-items
-eat cookie
-items
-eat cookie
-quit
-```
-
-预期：负重上限从 2500 克增加为 3500 克，背包中的饼干消失，再次食用时提示不能食用且上限不再增长。
-
-### 测试
-
-新增 MagicCookieTest，覆盖未拾取不能吃、同名普通物品不能触发、丢弃后不能吃、重新拾取、成功消耗、防止重复使用、不同饼干分别生效、负重已满仍可拾取、容量溢出失败不消耗及整型边界成功。
-游戏测试使用 40 个固定种子，覆盖全部五个随机位置，验证饼干可达、每局仅放一块、食用后不再存在、items 显示新上限以及错误命令后的继续运行。
-
-验证结果：MagicCookieTest、此前全部单元检查和游戏回归检查通过。javac 的 Java 8 目标静态检查通过。
-原 Javadoc 输出目录不可写，本次改用 target/cookie-javadoc，保持相同的 -Xdoclint:all -Werror -private 配置，文档检查通过。
-本次执行时优先使用 D:/java/bin 下的 JDK，未修改系统环境变量。
-
-## 十三、随机传送房间
-
-开发分支：feature/transport-room。
-
-### 需求与实现
-
-- 新增 TransportRoom 继承 Room，进入后在给定普通房间中等概率选择落点。目的地列表复制保存，拒绝空列表、null 和其他传送房间，避免无落点或连锁传送。
-- Room 增加 getArrivalRoom，普通房间返回自身，TransportRoom 重写该方法。Game 通过多态计算实际落点，不向 processCommand 增加新分支。
-- 地图在实验室新增 south 出口连接传送房间，进入后随机落在入口、教室、酒吧、实验室或办公室。允许随机落回出发的实验室，仍作为一次成功移动记录。
-- 控制台显示传送提示，并展示实际到达房间的位置、出口和物品。玩家不会停留在传送中间房间。
-- 每次进入只将移动前的位置压栈一次，back 返回进入传送房间之前的位置，不会重新触发传送。再次进入会重新随机选择。
-- 背包、负重、饼干效果和房间物品均保留，传送直接使用原有房间对象。
-- 沿用可注入 Random 的构造方式，初始化首先随机放置饼干，只有实际进入传送房间才额外消耗随机数，原有饼干位置测试保持稳定。
-- 新增代码补充中文 Javadoc，包说明、测试脚本和当前 UML 同步更新。
-
-### 当前完整 UML 类关系
-
-```mermaid
-classDiagram
-    Main ..> Game : 创建
-    Game --> Parser : 持有
-    Game --> CommandWords : 注册并分派
-    Parser --> CommandWords : 校验与帮助
-    Parser ..> Command : 创建
-    CommandWords --> CommandHandler : 执行
-    CommandHandler ..> Command : 接收
-    Game --> Player : 持有
-    Game --> "0..*" Room : 移动历史
-    Game ..> TransportRoom : 创建传送入口
+    Game --> "0..*" Room : 历史房间
+    Game ..> TransportRoom : 创建
+    Game ..> MagicCookie : 放置
     Player --> "1" Room : 当前位置
     Player --> "0..*" Item : 背包
     Player ..> MagicCookie : 食用
     Room --> Room : 出口
-    Room --> "0..*" Item : 房间物品
+    Room --> "0..*" Item : 保存物品
     Room <|-- TransportRoom
-    TransportRoom --> "1..*" Room : 普通房间落点
-    TransportRoom --> Random : 随机选择
+    TransportRoom --> "1..*" Room : 可选落点
     Item <|-- MagicCookie
 ```
 
-### 操作示例
+## 七、测试与质量检查
 
-```text
-go south
-go south
-look
-back
-look
-back
-quit
-```
+测试使用显式断言，条件不满足时抛出 AssertionError，不需要添加 -ea。涉及随机行为的测试使用固定种子，正常游戏仍随机选择。
 
-预期：第一次向南进入实验室，第二次进入南侧传送房间并显示随机落点。第一次 back 返回实验室，第二次 back 返回大学入口。
+| 测试程序 | 检查内容 |
+|---|---|
+| CommandDispatchTest | 注册、覆盖、参数传递、帮助列表和退出标志 |
+| ParserInputTest | 空白、多余参数、未知命令、EOF 和无换行末行 |
+| LookItemsTest | 物品字段、非法值、多物品、只读副本和查看行为 |
+| BackHistoryTest | 连续回退、循环路径、新路线和错误命令 |
+| PlayerInventoryTest | 拾取丢弃、重量边界、同名物品及转移守恒 |
+| MagicCookieTest | 随机放置、食用消耗、重复食用和容量溢出 |
+| TransportRoomTest | 落点范围、重复传送、历史和背包状态 |
 
-### 测试与结果
+脚本还验证帮助、正常移动、缺少方向、无出口、未知输入、错误退出参数和正常退出。
 
-新增 TransportRoomTest：验证普通房间进入行为不变、单一落点、目的地列表防御性复制、对象及物品状态保留、重复随机选择、空目的地及非法目的地拒绝。
-集成测试使用 40 个固定种子覆盖全部五个落点，比较完整的移动和返回序列，验证传送次数、历史边界、重复进入、非法移动不触发、背包和饼干负重效果不变。
+编译器检查使用 javac --release 8 -Xlint:all,-options -Werror，检查业务源码和测试源码。文档检查使用 javadoc --release 8 -Xdoclint:all -Werror -private，包含私有成员。
 
-test/run-tests.ps1 中命令分派、输入解析、look、back、背包、魔法饼干、随机传送测试与游戏回归检查全部通过。
-使用 JDK 24 的 javac --release 8 -Xlint:all,-options -Werror 检查全部业务和测试代码，通过。
-使用 javadoc --release 8 -Xdoclint:all -Werror -private 检查全部业务代码，通过，输出到 target/transport-javadoc，避免原生成目录的写入问题。
+初次文档检查发现 Main 的隐式构造方法没有说明。Main 只提供静态入口，因此添加带注释的私有构造方法。复查后通过。
+
+验证结果：七个测试程序及游戏回归检查全部通过，编译器静态检查和 Javadoc 检查通过，Maven 离线编译成功。
+
+上述工具只能发现其检查范围内的问题，不能代替业务测试，也不提供完整的测试覆盖率结论。
+
+## 八、版本维护与交付
+
+代码按设计修正或具体功能建立分支，在分支上完成修改和测试，再提交、推送并合并到 master。合并使用 --no-ff，保留功能分支和合并记录。
+
+业务源码、测试源码、报告、测试脚本和可移植的项目配置纳入版本管理。target、out、bin 等生成目录和编辑器本地文件由 .gitignore 排除。
+
+交付文件包括 README.md、REPORT.md、src、test、pom.xml、.project、.classpath 和 .settings。生成的 class 文件和 Javadoc 页面不作为源码提交。
